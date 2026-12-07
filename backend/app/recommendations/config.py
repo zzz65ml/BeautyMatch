@@ -43,6 +43,10 @@ class QualityConfig(StrictModel):
     expression_sensitive_multiplier: float = Field(ge=0, le=1)
 
 
+class ExplanationConfig(StrictModel):
+    matched_feature_similarity_threshold: float = Field(ge=0, le=1)
+
+
 class FeatureRule(StrictModel):
     id: str
     kind: Literal["numeric", "category", "color"]
@@ -131,6 +135,7 @@ class MatchingConfig(StrictModel):
     overall_weights: OverallWeights
     eligibility: EligibilityConfig
     quality: QualityConfig
+    explanations: ExplanationConfig
     feature_groups: dict[str, FeatureGroup]
     category_compatibility: dict[str, dict[str, dict[str, float]]]
     styles: StylesConfig

@@ -46,6 +46,7 @@ The experimental defaults in `quality` and `eligibility` are:
 - Minimum quality-weighted coverage: 0.50.
 - Minimum comparable features: 3 across at least 2 groups.
 - Maximum returned recommendations: 5.
+- Minimum feature similarity shown in a positive feature-specific explanation: 0.70.
 
 Unavailable and missing features are excluded, never replaced with zero. Unknown, Uncertain, and Unconfirmed categories are not eligible. The matching adapter rejects profiles that do not validate as FacialFeatureProfile schema 2.0 and excludes values outside the configured ranges.
 

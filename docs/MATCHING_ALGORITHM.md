@@ -73,3 +73,27 @@ quality_weighted_coverage = sum(W_g * sum(u_i * q_i for comparable i in group g)
 ```
 
 Both coverages are in `[0,1]`. A group with one available value receives only that feature's configured share of the group coverage; missing features do not cause the available members to be renormalized into full group coverage. The prototype also requires the configured minimum number of comparable features and groups. These coverage and quality thresholds are experimental gates, not empirically validated cutoffs.
+
+## Tutorial style, overall score, and ranking
+
+Style is evaluated per tutorial from its configured style tags, not as a creator-wide preference:
+
+```text
+S = max(compatibility[selected_style][tutorial_tag])
+```
+
+An empty tag list yields no style score and excludes that tutorial. A zero matrix entry remains a valid `0.0` score with an incompatibility warning; it is not silently treated as an exact or partial match. Multiple tags use the best explicit compatibility value.
+
+For candidates meeting facial coverage/quality requirements and containing style tags:
+
+```text
+overall = 0.7 * F + 0.3 * S
+```
+
+Both components and the overall score use `[0,1]`. Results sort by overall score descending, quality-weighted feature coverage descending, feature coverage descending, then stable creator and tutorial IDs ascending. The API returns at most the configured Top 5. Candidates with insufficient facial evidence do not receive a normal overall score and are excluded from the ranked list.
+
+## Evidence-based explanations
+
+An explanation is built only from `FeatureMatch` entries that participated in the score and meet the configured explanation threshold. The reason includes the underlying stable feature identifiers for traceability. The selected style reason is derived from the exact tutorial style score. Excluded features retain explicit reasons; an unavailable hair estimate can be surfaced as unavailable, never as a color match. No identity likelihood, attractiveness rating, or accuracy claim is produced.
+
+The engine currently accepts only records explicitly marked as synthetic. Synthetic ranking behavior validates formulas and deterministic mechanics; it does not establish user preference, real creator suitability, recommendation relevance, or real-world accuracy.

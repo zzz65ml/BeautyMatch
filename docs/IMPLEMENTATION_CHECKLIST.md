@@ -31,7 +31,7 @@ Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passe
 - [x] 3.1 Add versioned experimental matching configuration and a strict FacialFeatureProfile schema 2.0 adapter.
 - [x] 3.2 Implement normalized numeric, angular, categorical, and CIELAB similarity functions.
 - [x] 3.3 Add source/quality gates, grouped missing-feature handling, coverage, and insufficient-data outcomes.
-- [ ] 3.4 Implement tutorial style compatibility, fixed 70/30 scoring, deterministic ranking, Top 5, and evidence-based explanations.
+- [x] 3.4 Implement tutorial style compatibility, fixed 70/30 scoring, deterministic ranking, Top 5, and evidence-based explanations.
 - [ ] 3.5 Add deterministic synthetic creator and tutorial profiles with explicit demo-data provenance.
 - [ ] 3.6 Add styles, match, and demo-candidates APIs using the existing anonymous-session ownership boundary.
 - [ ] 3.7 Add bilingual makeup-style selection and real API-backed recommendation results to the existing analysis flow.

@@ -20,6 +20,9 @@
     "estimated_source_multiplier": 0.75,
     "expression_sensitive_multiplier": 0.6
   },
+  "explanations": {
+    "matched_feature_similarity_threshold": 0.7
+  },
   "feature_groups": {
     "face_geometry": {
       "weight": 0.25,
