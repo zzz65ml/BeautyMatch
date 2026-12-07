@@ -43,4 +43,33 @@ s_category = compatibility_matrix[key][user_value][candidate_value]
 
 There is no implicit match for unequal values. Unknown, Uncertain, and Unconfirmed are excluded (`None` similarity). Face-shape, chin-geometry, and eye-opening categories are fallbacks only when their corresponding continuous group has no comparable numeric feature. User-confirmed eyelid categories are distinct from eye-opening geometry and may be compared without claiming a complete eye-shape classification.
 
-All tolerances and compatibility scores are experimental rules, not calibrated measures of real-world makeup suitability. Subsequent sections of this document are extended with quality weighting, coverage, ranking, and evaluation as those phases are implemented.
+All tolerances and compatibility scores are experimental rules, not calibrated measures of real-world makeup suitability.
+
+## Quality-aware aggregation and missing data
+
+The adapter treats `feature_availability` as the authoritative gate. Values marked unavailable, missing, unknown, uncertain, unconfirmed, malformed, or outside the declared range do not enter a similarity numerator or denominator. Missing values are not assigned a zero similarity.
+
+For each comparable feature, the conservative pair quality is the lower of the user's effective quality and candidate's effective quality:
+
+```text
+q_i = min(q_user_i, q_candidate_i)
+```
+
+Automatic values must meet the configured automatic threshold; estimated values must meet the higher estimated threshold and receive the configured rule-estimate multiplier. Manual values with no image quality use the configured manual weighting fallback, which is not an accuracy estimate. Expression-sensitive eye-opening ratios receive a further quality multiplier. Color quality uses its own threshold.
+
+For configured group weight `W_g` and within-group feature weight `u_i`, effective contribution weight is `W_g * u_i * q_i`. Facial similarity follows the required quality-weighted form:
+
+```text
+F = sum(W_g * u_i * q_i * s_i) / sum(W_g * u_i * q_i)
+```
+
+If the denominator is zero, facial similarity is unavailable (`null`), not a normal score. A group's similarity uses the same weighted average over its comparable members. Rule-derived face shape/chin/eye-opening categories are evaluated only if no comparable continuous numeric feature exists in their group; when continuous evidence is used, these correlated fallback categories are listed as excluded to avoid duplicate evidence.
+
+Coverage makes partial groups visible:
+
+```text
+feature_coverage = sum(W_g * sum(u_i for comparable i in group g))
+quality_weighted_coverage = sum(W_g * sum(u_i * q_i for comparable i in group g))
+```
+
+Both coverages are in `[0,1]`. A group with one available value receives only that feature's configured share of the group coverage; missing features do not cause the available members to be renormalized into full group coverage. The prototype also requires the configured minimum number of comparable features and groups. These coverage and quality thresholds are experimental gates, not empirically validated cutoffs.
