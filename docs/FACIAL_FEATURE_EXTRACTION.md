@@ -73,7 +73,7 @@ The backend runs MediaPipe Image Segmenter in image mode with category and confi
 
 ## Makeup suggestions
 
-Three lipstick, blush, and eyeshadow options are chosen by explainable rules. Skin Lab `a*`/`b*` guide lipstick/blush palette families; iris Lab/category guides eyeshadow, and manually corrected colors feed the same rules. If a color is unavailable, the response explicitly notes limited personalization and uses only available eye/face features. Suggestions include English/Chinese names and reasons, HEX, and stable relevant feature keys. They are preference-led ideas, not scientific conclusions. The recommendation schema reserves `natural`, `neutral`, `party`, and `cute` style keys; those style modes are not implemented yet.
+Three lipstick, blush, and eyeshadow options are chosen by explainable rules. Skin Lab `a*`/`b*` guide lipstick/blush palette families; iris Lab/category guides eyeshadow, and manually corrected colors feed the same rules. If a color is unavailable, the response explicitly notes limited personalization and uses only available eye/face features. Suggestions include English/Chinese names and reasons, HEX, and stable relevant feature keys. They are preference-led ideas, not scientific conclusions. Tutorial matching supports `natural`, `neutral`, `party`, and `cute`; style-specific makeup-color palette rules are not implemented.
 
 ## Pose, quality, and errors
 

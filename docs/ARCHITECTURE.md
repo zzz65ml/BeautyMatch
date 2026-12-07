@@ -4,21 +4,22 @@
 
 ```text
 Browser (Next.js / React / TypeScript / Tailwind)
-  ├── bilingual responsive UI and accessible forms
+  ├── bilingual responsive UI, analysis report, and style selection
   └── JSON + multipart requests
           |
           v
-FastAPI service (versioned analysis API)
+FastAPI service (versioned analysis and recommendation APIs)
   ├── explicit consent and signed anonymous-session ownership
   ├── bounded upload validation and transient image processing
   ├── analysis: MediaPipe 478-point landmarks + OpenCV/NumPy features
   ├── optional local MediaPipe hair segmentation
   ├── explainable feature-dependent makeup color rules
+  ├── matching: schema 2.0 adapter, quality-aware scoring, and explanations
   └── SQLAlchemy analysis-profile persistence
           |
           +---- SQLite by default; PostgreSQL is configurable
 
-Phase 3 account, creator/catalog, matching, YouTube, and shopping integrations are not implemented.
+Matching uses versioned experimental parameters and an in-memory synthetic-only creator/tutorial catalog. Formal accounts, real creator/catalog data, YouTube, and shopping integrations are not implemented.
 ```
 
 ## Responsibilities and boundaries
@@ -28,8 +29,9 @@ Phase 3 account, creator/catalog, matching, YouTube, and shopping integrations a
 - **Analysis module:** emits makeup-relevant normalized geometry, visible-color samples, categories, provenance, and availability/quality data. It does not generate face embeddings, identity vectors, or attractiveness scores.
 - **Makeup color rules:** select explainable preference-led palette ideas from available color features; they are not scientifically validated and are not matching scores.
 - **Persistence:** SQLite is the local default, with PostgreSQL configurable. Saved profile and corrections are owner-scoped; the original selfie and landmark coordinates are not stored.
-- **Matching module:** not implemented. Future matching must compare available features only and report coverage/missing reasons.
-- **External adapters/catalog/accounts:** not implemented in Phase 2.1.
+- **Matching module:** adapts the current session-owned schema 2.0 analysis, excludes unavailable or low-quality features, reports coverage/missing reasons, and ranks synthetic tutorials. The required overall formula is `0.7 * facial_feature_similarity + 0.3 * makeup_style_similarity`.
+- **Synthetic catalog:** deterministic and in-memory, with explicit synthetic provenance; it contains no real creator or tutorial records.
+- **Accounts and external adapters:** formal accounts, real catalog management, YouTube, and shopping integrations are not implemented.
 - **External adapters:** isolate YouTube credentials, quotas, and provider-specific response mapping. No scraping. Shopping links are validated outbound URLs; BeautyMatch does not handle transactions.
 
 ## Privacy and security controls
@@ -42,7 +44,7 @@ Phase 3 account, creator/catalog, matching, YouTube, and shopping integrations a
 - Define retention/deletion behavior before adding durable selfie storage. Apply data minimization to derived descriptors too.
 - Treat provider content and creator-product claims as untrusted until sourced and verified; label demo and unverified records.
 
-## Future recommendation contract (not implemented)
+## Local recommendation contract
 
 ```text
 facial_feature_similarity ∈ [0, 1]
@@ -51,7 +53,7 @@ overall = 0.7 * facial_feature_similarity
         + 0.3 * makeup_style_similarity
 ```
 
-The two components are computed independently and accompanied by explanations. Each component compares only dimensions available and sufficiently reliable for both sides, using a versioned feature schema and documented normalization. Missing dimensions reduce coverage and are not imputed. When either required component is unavailable, return an unavailable/partial result with a reason instead of a fabricated overall score. Confidence thresholds and distance mappings must be selected and evaluated during the proof-of-concept phase, not guessed in production.
+The two components are computed independently and accompanied by explanations. The prototype compares only dimensions available and sufficiently reliable for both sides, using FacialFeatureProfile schema 2.0 and [`MATCHING_CONFIGURATION.md`](MATCHING_CONFIGURATION.md). Missing dimensions reduce coverage and are not imputed. Candidates with insufficient facial evidence are excluded. All thresholds and distance mappings are experimental and have not been calibrated for real users or creators.
 
 ## Initial deployment topology
 

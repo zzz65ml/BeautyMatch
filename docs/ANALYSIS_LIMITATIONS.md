@@ -22,7 +22,7 @@ This is a two-image smoke test, not a statistically meaningful stability, accura
 - Low-light, clipped, undersampled, or outlier-dominated regions may return Unknown. A sample quality score describes sample count/spread, not correctness.
 - Hair uses an optional MediaPipe Hair Segmenter mask. Mask errors, hair styles, headwear, occlusion, dye, highlights, shadows, and lighting can make the automatic category unavailable or wrong. The classifier is not a validated hair-color system; manual correction is supported.
 - The hair segmenter returned an estimate for each of the two test photos, but this does not establish mask quality or color-category validity beyond this pair.
-- Makeup suggestions are explainable rule-based starting ideas from available color samples, not scientific conclusions or guaranteed matches. User preference overrides the suggestions. Natural/Neutral/Party/Cute style modes are reserved but not implemented.
+- Makeup suggestions are explainable rule-based starting ideas from available color samples, not scientific conclusions or guaranteed matches. User preference overrides the suggestions. Tutorial matching supports Natural/Neutral/Party/Cute styles; the color-palette rules themselves are not style-specific.
 
 ## Privacy and security
 
@@ -38,4 +38,4 @@ No identity recognition, face search, face embeddings, attractiveness scoring, m
 
 ## Before making accuracy claims or production use
 
-Collect explicit consent for a representative evaluation set; document data/model rights; evaluate pose, lighting, occlusion, and demographic edge cases; calibrate quality and classification rules; review privacy/legal obligations; implement authenticated ownership, retention/deletion, database migrations, transport/storage protection, rate limits, and deployment safeguards. Do not infer benchmarks from the current local tests. A local matching prototype may use explicitly labeled synthetic profiles without real creator photos or formal accounts, but it must exclude unavailable features and must not imply real-world validity.
+Collect explicit consent for a representative evaluation set; document data/model rights; evaluate pose, lighting, occlusion, and demographic edge cases; calibrate quality and classification rules; review privacy/legal obligations; implement authenticated ownership, retention/deletion, database migrations, transport/storage protection, rate limits, and deployment safeguards. Do not infer benchmarks from the current local tests. The implemented local matching prototype uses explicitly labeled synthetic profiles only, excludes unavailable or insufficient-quality features, and does not imply real-world validity.

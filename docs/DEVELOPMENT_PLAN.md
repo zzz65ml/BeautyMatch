@@ -7,12 +7,12 @@ This is the active phase tracker. The original product and architecture decision
 | Phase | Status | Exit evidence |
 |---|---|---|
 | 1. Planning and initialization | Complete | Runnable Next.js/FastAPI foundations and planning documents |
-| 2. Facial feature analysis | Implemented as a local proof of concept; real-person validation remains outstanding | Test/model results in [`PHASE_2_TEST_REPORT.md`](PHASE_2_TEST_REPORT.md) |
+| 2. Facial feature analysis | Implemented as a local proof of concept; real-person validation completed in Phase 2.2 | Historical baseline in [`PHASE_2_TEST_REPORT.md`](PHASE_2_TEST_REPORT.md) |
 | 2.1 Facial analysis refinement and validation | Complete | Schema v2, feature dictionary, bilingual report, regression tests, and documented limitations |
 | 2.2 Final validation and Phase 3 readiness | Validation complete; two-photo results are limited observations | Actual-person backend integration, real-photo Playwright flow, environment checks, and test evidence in [`PHASE_2_2_TEST_REPORT.md`](PHASE_2_2_TEST_REPORT.md) and [`FACIAL_FEATURE_STABILITY_REPORT.md`](FACIAL_FEATURE_STABILITY_REPORT.md) |
-| 3. Member accounts and matching | Not started | Requires authenticated accounts, creator profile schema, and scored matching |
+| 3. Facial feature matching prototype | Implemented and validated locally on `feature/phase-3-matching-engine`; synthetic candidates only; not merged | Matching tests, synthetic ablation, actual-photo regression, Playwright, and frontend checks in [`PHASE_3_TEST_REPORT.md`](PHASE_3_TEST_REPORT.md) |
 
-Phase 2.2 ends here. This plan does not implement or authorize beginning Phase 3.
+Phase 2.2 is complete. Phase 3 is a separate local prototype; it does not include formal member accounts, real creator profiles, or production deployment.
 
 ## Phase 2 delivered
 
@@ -32,8 +32,8 @@ Phase 2.2 ends here. This plan does not implement or authorize beginning Phase 3
 - Eye/jaw/face-shape rules and image quality thresholds are explainable heuristics, not clinically or statistically validated classifiers.
 - MediaPipe does not return per-landmark visibility in this flow. Occlusion cannot be reliably detected; the report warns about this limitation rather than claiming reliable occlusion rejection.
 - Hair segmentation is optional. If the pinned model is installed, an estimated mask-based color is returned; otherwise hair color remains Unknown until manual correction.
-- Persistence is SQLite by default and belongs to a signed anonymous browser session, not a member account. APIs enforce this session boundary; formal account authentication and account-level permissions remain Phase 3 requirements.
-- Schema v2 is a proposed shared member/creator feature contract, has no identity embedding or attractiveness score, and does not implement a matching engine.
+- Persistence is SQLite by default and belongs to a signed anonymous browser session, not a member account. APIs enforce this session boundary; formal account authentication and account-level permissions remain future product requirements and are not part of the Phase 3 prototype.
+- Schema v2 is the matching prototype's profile contract, has no identity embedding or attractiveness score, and does not itself imply real creator data or production matching.
 
 ## Phase 2.2 validation outcome
 
@@ -42,12 +42,20 @@ Phase 2.2 ends here. This plan does not implement or authorize beginning Phase 3
 3. Measured two-photo differences and category changes are recorded as anonymized deltas only in [`FACIAL_FEATURE_STABILITY_REPORT.md`](FACIAL_FEATURE_STABILITY_REPORT.md); they are not calibration evidence.
 4. Rule-derived category availability now carries estimated status and the related measurement quality indicator. Unknown features remain unavailable.
 
-## Next phase gates (not started)
+## Phase 3 delivery and boundaries
 
-1. A local, non-identity matching-algorithm prototype can be developed next using clearly labeled synthetic creator/tutorial profiles; formal accounts and a real creator dataset are not prerequisites for that isolated prototype.
-2. Keep uncertain/unavailable values out of the prototype's eligible inputs; define weighting, quality thresholds, coverage, provenance, explanations, and synthetic test cases explicitly.
-3. Do not use real creator photos or derived face profiles without documented authorization. Synthetic profiles must not be presented as real creator records.
-4. Before shared or production use, implement authenticated member ownership, creator consent/authorization and provenance, retention/deletion, migration strategy, deployment security, and independent privacy/security review.
-5. Real-world recommendation claims still require an authorized and representative creator dataset plus a reviewed evaluation plan; do not infer quality from the two-photo test.
+1. Phase 3.1–3.8 implement the schema 2.0 adapter, experimental configuration, numeric/category/CIELAB similarity, quality-aware coverage and eligibility, fixed 70/30 scoring, deterministic Top 5 ranking, explanations, synthetic catalog, session-scoped API, and bilingual interface.
+2. The API reads only the stored schema 2.0 profile owned by the current signed anonymous session. Candidate data is generated in memory and must be explicitly marked synthetic.
+3. Missing, unreliable, and out-of-range values are excluded rather than imputed. All weights, tolerances, compatibility rules, and quality thresholds are versioned experimental parameters.
+4. The evaluation is a deterministic synthetic feature-ablation check. It measures implementation sensitivity only and is not a recommendation-accuracy evaluation.
+5. Real-photo regression and browser tests passed locally using previously authorized photos. The two-photo sample remains a smoke test, not a population or statistical study.
+6. This branch is intentionally kept unmerged, untagged, and unpushed. Phase 4 has not started.
 
-The local prototype proposal is a future task only. No matching code or Phase 3 feature is implemented in this phase.
+## Future production gates
+
+1. Formal authenticated member ownership and account-level authorization.
+2. Creator consent/authorization, provenance, a real creator dataset, and suitable retention/deletion controls.
+3. Database migrations, deployment security, transport/storage protections, rate limits, privacy/legal review, and independent security review.
+4. An authorized and representative evaluation dataset and a reviewed product evaluation plan before real-world recommendation claims.
+
+Formal accounts, real creator data, and product-level evaluation remain out of scope for the local synthetic prototype.

@@ -23,10 +23,10 @@ Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passe
 - [x] Add bilingual upload/report UI, local preview, landmark overlay, manual correction, and Playwright coverage.
 - [x] Add tests for invalid images, format/size/resolution/blur/exposure, mocked no/multiple faces, ratios, colors, missing features, session isolation, and deletion.
 - [x] Document model/source, feature rules, API, test evidence, and limitations; do not claim unmeasured accuracy.
-- [ ] Run positive actual-model extraction and manual report/color review with a consented real-person photo.
-- [ ] Add reliable occlusion detection and validated hair segmentation; these require appropriate model/data evidence.
+- [x] Run positive actual-model extraction and manual report/color review with locally authorized real-person photos; record the limited evidence in the Phase 2.2 and Phase 3 reports.
+- [ ] Add reliable occlusion detection and representative validation of hair segmentation; these require appropriate model/data evidence.
 
-## Phase 3 — Facial feature matching and recommendation engine
+## Phase 3 — Facial feature matching prototype
 
 - [x] 3.1 Add versioned experimental matching configuration and a strict FacialFeatureProfile schema 2.0 adapter.
 - [x] 3.2 Implement normalized numeric, angular, categorical, and CIELAB similarity functions.
@@ -35,7 +35,7 @@ Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passe
 - [x] 3.5 Add deterministic synthetic creator and tutorial profiles with explicit demo-data provenance.
 - [x] 3.6 Add styles, match, and demo-candidates APIs using the existing anonymous-session ownership boundary.
 - [x] 3.7 Add bilingual makeup-style selection and real API-backed recommendation results to the existing analysis flow.
-- [ ] 3.8 Run algorithm comparisons, regression/integration/E2E validation, and publish actual results and limitations.
+- [x] 3.8 Run synthetic feature-ablation evaluation, backend/model regression, frontend validation, and real-photo Playwright workflow; document actual results and limitations.
 
 Formal member authentication, real creator data, and production deployment are outside this local prototype phase.
 

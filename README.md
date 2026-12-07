@@ -5,15 +5,17 @@ BeautyMatch is a bilingual (English/Chinese) makeup and beauty-creator recommend
 ## Project status
 
 - **Phase 1 — Planning and initialization:** complete.
-- **Phase 2 — Facial feature analysis:** local proof of concept implemented.
+- **Phase 2 — Facial feature analysis:** local proof of concept implemented; validation was completed in Phase 2.2.
 - **Phase 2.1 — Facial analysis refinement and validation:** implementation and regression checks are complete.
 - **Phase 2.2 — Final validation and Phase 3 readiness:** actual two-photo model validation and the real-photo browser workflow have now passed; this does not establish accuracy or statistical stability.
-**Phase 3 — Accounts and matching:** not started.
+- **Phase 3 — Facial feature matching prototype:** implemented on `feature/phase-3-matching-engine`; synthetic-candidate-only validation is complete. It is not merged or pushed.
 
 - Bilingual Next.js landing and `/analysis` page connect to FastAPI.
 - MediaPipe Face Landmarker, optional MediaPipe hair segmentation, OpenCV, NumPy, Pillow, SQLAlchemy/SQLite, upload validation, geometry/color profiles, explainable makeup suggestions, correction and deletion APIs are implemented.
+- Versioned schema 2.0 profile adaptation, quality-aware similarity, deterministic Top 5 ranking, the fixed 70/30 score, recommendation APIs, and bilingual style selection are implemented. The candidate catalog is generated in memory and explicitly synthetic.
 - Actual MediaPipe positive inference was run on two locally authorized photos from the same participant. Both produced one face and 478 landmarks; skin, iris, and hair estimates were available. The only two-photo stability observations are summarized without image data or raw landmarks in [`docs/FACIAL_FEATURE_STABILITY_REPORT.md`](docs/FACIAL_FEATURE_STABILITY_REPORT.md).
 - Latest Phase 2.2 run: backend unit/API tests, actual-person integration, ESLint, TypeScript validation, production build, and the complete real-photo Playwright flow are recorded in [`docs/PHASE_2_2_TEST_REPORT.md`](docs/PHASE_2_2_TEST_REPORT.md). Exact final test counts are maintained there after the final rerun.
+- Phase 3 validation, including a real-photo regression/browser run and synthetic feature ablation, is recorded in [`docs/PHASE_3_TEST_REPORT.md`](docs/PHASE_3_TEST_REPORT.md) and [`docs/MATCHING_EVALUATION_REPORT.md`](docs/MATCHING_EVALUATION_REPORT.md). These are prototype checks, not accuracy or suitability evidence.
 - See [`docs/PHASE_2_1_TEST_REPORT.md`](docs/PHASE_2_1_TEST_REPORT.md) for Phase 2.1 evidence and [`docs/PHASE_2_TEST_REPORT.md`](docs/PHASE_2_TEST_REPORT.md) for the historical baseline. No analysis accuracy or real creator/product data is claimed.
 
 ## Technology
@@ -36,7 +38,7 @@ BeautyMatch/
 └── README.md
 ```
 
-See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md), [`docs/API_ANALYSIS.md`](docs/API_ANALYSIS.md), and [`docs/IMPLEMENTATION_CHECKLIST.md`](docs/IMPLEMENTATION_CHECKLIST.md) for current milestones and API/checklist status. See [`docs/FACIAL_FEATURE_EXTRACTION.md`](docs/FACIAL_FEATURE_EXTRACTION.md), [`docs/FACIAL_FEATURE_PROFILE.md`](docs/FACIAL_FEATURE_PROFILE.md), and [`docs/ANALYSIS_LIMITATIONS.md`](docs/ANALYSIS_LIMITATIONS.md) for feature rules, schema, and limitations.
+See [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md), [`docs/API_ANALYSIS.md`](docs/API_ANALYSIS.md), and [`docs/IMPLEMENTATION_CHECKLIST.md`](docs/IMPLEMENTATION_CHECKLIST.md) for current milestones and API/checklist status. Matching behavior and boundaries are documented in [`docs/MATCHING_ALGORITHM.md`](docs/MATCHING_ALGORITHM.md), [`docs/MATCHING_CONFIGURATION.md`](docs/MATCHING_CONFIGURATION.md), [`docs/MATCHING_API.md`](docs/MATCHING_API.md), and [`docs/SYNTHETIC_DATASET.md`](docs/SYNTHETIC_DATASET.md). See [`docs/FACIAL_FEATURE_EXTRACTION.md`](docs/FACIAL_FEATURE_EXTRACTION.md), [`docs/FACIAL_FEATURE_PROFILE.md`](docs/FACIAL_FEATURE_PROFILE.md), and [`docs/ANALYSIS_LIMITATIONS.md`](docs/ANALYSIS_LIMITATIONS.md) for feature rules, schema, and limitations.
 
 ## Version control
 
@@ -44,7 +46,7 @@ The Git repository root is this `BeautyMatch/` directory. Keep it independent fr
 
 Before committing, review the staged file list and run `git diff --cached --check`. The root `.gitignore` excludes local environment files and credentials, databases, uploaded or real-person test data, facial landmark/private analysis data, downloaded model weights, virtual environments, dependencies, caches, and build outputs. Keep `.env.example`, dependency lock/configuration files, model download scripts, source, and documentation under version control. Never add photos, local database files, secrets, or model weights to force-include them.
 
-Recommended workflow for each future phase:
+Recommended workflow for future changes:
 
 ```powershell
 git status --short
@@ -55,11 +57,9 @@ git diff --cached --check
 git diff --cached --stat
 git diff --cached
 git commit -m "Describe the change"
-git switch main
-git merge --no-ff phase-<number>-<short-name>
 ```
 
-Use a private GitHub repository. Configure its URL as `origin` only after verifying the account/organization and repository name. Review the exact outgoing commits and files before every push; pushing is a separate, explicit action. Never commit credentials or personal facial data, and do not rewrite history to imply that commits existed before this initial snapshot.
+Keep phase branches unmerged until the user explicitly approves integration. Use a private GitHub repository. Configure its URL as `origin` only after verifying the account/organization and repository name. Review the exact outgoing commits and files before every push; pushing is a separate, explicit action. Never commit credentials or personal facial data, and do not rewrite history to imply that commits existed before the initial snapshot.
 
 ## Local development
 
@@ -100,11 +100,12 @@ The frontend reads `NEXT_PUBLIC_API_BASE_URL` (default `http://localhost:8000/ap
 cd backend
 python -m pytest -m "not integration" -vv
 python -m pytest -m integration -vv -s
+python -m scripts.evaluate_matching
 cd ..\frontend
 npm run test:e2e
 ```
 
-The default Playwright test starts both local servers and submits generated geometric artwork as a negative no-face case. The real-photo Playwright workflow additionally requires `BEAUTYMATCH_REAL_FACE_CONSENT=1` and an absolute local photo path; it runs actual model inference, report display, correction persistence, and deletion checks. See [`docs/PHASE_2_2_TEST_REPORT.md`](docs/PHASE_2_2_TEST_REPORT.md) for the latest results.
+The evaluation command performs a deterministic, synthetic single-feature ablation; it does not measure real-world accuracy. The default Playwright test starts both local servers and submits generated geometric artwork as a negative no-face case. The real-photo Playwright workflow additionally requires `BEAUTYMATCH_REAL_FACE_CONSENT=1` and an absolute local photo path; it runs actual model inference, report display, matching, correction persistence, and deletion checks. See [`docs/PHASE_3_TEST_REPORT.md`](docs/PHASE_3_TEST_REPORT.md) for the latest Phase 3 results.
 
 ### Authorized real-person positive test
 

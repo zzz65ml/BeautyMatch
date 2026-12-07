@@ -55,7 +55,7 @@ The current correction API supports face shape, left/right eye-opening categorie
 
 ### Makeup recommendations
 
-Each suggestion includes English and Chinese names and reasons, HEX, and `relevant_features`. Skin image Lab and eye-region color are used by explainable rules. Manual skin and eye corrections re-run the recommendation rules; corrected categories and colors are persisted with their source. `style_key` reserves future style selection without implementing Phase 3 or the styles yet.
+Each suggestion includes English and Chinese names and reasons, HEX, and `relevant_features`. Skin image Lab and eye-region color are used by explainable rules. Manual skin and eye corrections re-run the recommendation rules; corrected categories and colors are persisted with their source. The separate tutorial-matching API supports `natural`, `neutral`, `party`, and `cute`; this does not imply that the makeup-color palette rules are style-specific.
 
 ## Source and correction semantics
 
@@ -76,7 +76,7 @@ Schema 1.0 records are upgraded in memory and persisted in schema 2.0 on retriev
 
 ## Matching readiness
 
-This schema is a candidate shared contract for future member and creator data. A later matching service should compare only features with acceptable availability/quality, surface coverage and missing reasons, document its scoring version, and avoid treating photo colors as identity. No creator schema, matching score, ranking, or Phase 3 account feature is implemented here.
+This schema is the input contract for the local matching prototype and a candidate shared contract for future creator data. The adapter validates schema 2.0; the engine compares only features allowed by the versioned availability/quality policy, reports coverage and missing reasons, and records the scoring configuration version. Prototype candidates are synthetic and generated in memory. This does not add formal member accounts, real creator profiles, or production matching.
 
 ## Redacted structure example
 

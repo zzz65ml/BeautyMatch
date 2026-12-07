@@ -68,7 +68,7 @@ All geometric measurements have a `source` (`automatic` or `rule_estimate`), heu
 - `image_quality` stores image size/format, blur proxy, mean luminance, clipped-pixel fraction, and warnings.
 - `user_corrected_features` stores corrected stable keys. The effective category/color and `feature_availability` are updated; skin/eye color corrections rerun dependent makeup suggestions.
 - `missing_features` uses stable feature codes. Missing means null/unavailable, not a numeric zero or a default category.
-- Recommendation keys are `lipstick`, `blush`, `eyeshadow`. Each option has bilingual label/reason, HEX, and `relevant_features`. `style_key` reserves `natural`, `neutral`, `party`, and `cute`; those style-specific rules are not implemented.
+- Recommendation keys are `lipstick`, `blush`, `eyeshadow`. Each option has bilingual label/reason, HEX, and `relevant_features`. Tutorial matching supports `natural`, `neutral`, `party`, and `cute`; separate style-specific makeup-color generation is not implemented.
 
 No identity embedding, face-match vector, or attractiveness score is permitted in this contract.
 
@@ -84,6 +84,6 @@ The stable feature identifier is the language-independent profile path in the fi
 | `colors.skin`, `colors.eyes`, `colors.hair` | Structured color estimate: RGB integer triplet, HEX string, CIELAB float triplet, category string | RGB channel range [0,255]; CIELAB ranges are specified above; photo model source is `automatic`, correction source is `manual` | Sample/mask quality is not correctness probability. Unknown colors have null color values and are excluded. | Skin/eye HEX and hair category are correctable; manual colors do not receive image-derived reliability. |
 | `image_quality.*` | Numeric input-quality metadata, not a facial matching feature | Units/ranges are described by image validation and API schemas | Used to qualify image extraction; do not compare people by image-quality values. | Not user-correctable. |
 
-`feature_availability` is the authoritative per-feature gate. A downstream prototype must exclude `unavailable` features and define explicit quality thresholds for every image-derived input, including entries marked `available`; `estimated` values additionally require an explicit inclusion policy. A populated value alone is not proof of reliability. Manual correction coverage is intentionally partial; do not imply that raw measurements are user-verified.
+`feature_availability` is the authoritative per-feature gate. The local matching adapter excludes unavailable, malformed, out-of-range, or below-threshold features and applies the versioned experimental quality policy to image-derived inputs, including entries marked `available`. Estimated values use an explicit configured multiplier and threshold. A populated value alone is not proof of reliability. Manual correction coverage is intentionally partial; do not imply that raw measurements are user-verified.
 
 Color subfields are identified within their parent typed objects (`colors.skin.lab`, for example) for explanation/recommendation provenance. Their availability and quality are inherited from the parent `colors.skin` estimate. They are not independent sensor outputs.
