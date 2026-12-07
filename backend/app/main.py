@@ -28,6 +28,21 @@ from app.analysis.schemas import (
     UserCorrections,
 )
 from app.analysis.service import FacialAnalysisService, LandmarkDetector
+from app.recommendations.api_schemas import (
+    DemoCandidatesResponse,
+    DemoTutorial,
+    MakeupStylesResponse,
+    RecommendationMatchRequest,
+    RecommendationMatchResponse,
+    RecommendationResponse,
+)
+from app.recommendations.config import load_matching_config
+from app.recommendations.engine import rank_recommendations
+from app.recommendations.profile_adapter import ProfileAdapterError, adapt_profile
+from app.recommendations.synthetic_dataset import (
+    get_default_synthetic_dataset,
+    recommendation_candidates,
+)
 from app.storage import FacialAnalysisRecord, get_session_factory
 from app.upload_limits import UploadSizeLimitMiddleware
 
@@ -293,6 +308,100 @@ def create_app(
             session.delete(record)
             session.commit()
         return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+    @application.get(
+        "/api/v1/recommendations/styles",
+        response_model=MakeupStylesResponse,
+        tags=["recommendations"],
+    )
+    def get_recommendation_styles() -> MakeupStylesResponse:
+        config = load_matching_config()
+        return MakeupStylesResponse(
+            config_version=config.config_version,
+            styles=list(config.styles.supported),
+        )
+
+    @application.get(
+        "/api/v1/recommendations/demo-candidates",
+        response_model=DemoCandidatesResponse,
+        tags=["recommendations"],
+    )
+    def get_demo_candidates() -> DemoCandidatesResponse:
+        dataset = get_default_synthetic_dataset()
+        creators = {
+            creator.creator_id: creator.display_name
+            for creator in dataset.creators
+        }
+        tutorials = [
+            DemoTutorial(
+                tutorial_id=tutorial.tutorial_id,
+                creator_id=tutorial.creator_id,
+                creator_display_name=creators[tutorial.creator_id],
+                title=tutorial.title,
+                makeup_style_tags=list(tutorial.makeup_style_tags),
+                data_source=tutorial.data_source,
+                is_synthetic=tutorial.is_synthetic,
+            )
+            for tutorial in dataset.tutorials
+        ]
+        return DemoCandidatesResponse(
+            dataset_version=dataset.version,
+            data_source="synthetic",
+            creator_count=len(dataset.creators),
+            tutorial_count=len(tutorials),
+            tutorials=tutorials,
+        )
+
+    @application.post(
+        "/api/v1/recommendations/match",
+        response_model=RecommendationMatchResponse,
+        tags=["recommendations"],
+        responses={401: {}, 404: {}, 422: {}},
+    )
+    def match_recommendations(
+        request: Request,
+        response: Response,
+        match_request: RecommendationMatchRequest,
+    ) -> RecommendationMatchResponse:
+        owner_id = _get_or_create_owner_id(request, create=False)
+        session_factory: sessionmaker[Session] = application.state.session_factory
+        with session_factory() as session:
+            record = _get_owned_record(
+                session,
+                str(match_request.analysis_id),
+                owner_id,
+            )
+            profile = migrate_profile_data(record.profile_json)
+            try:
+                adapted_profile = adapt_profile(profile)
+            except ProfileAdapterError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Stored facial profile cannot be used for matching.",
+                ) from exc
+
+        dataset = get_default_synthetic_dataset()
+        batch = rank_recommendations(
+            adapted_profile,
+            recommendation_candidates(dataset),
+            match_request.selected_style,
+        )
+        response.headers["Cache-Control"] = "no-store"
+        return RecommendationMatchResponse(
+            analysis_id=match_request.analysis_id,
+            profile_schema_version=adapted_profile.schema_version,
+            selected_style=batch.selected_style,
+            config_version=batch.config_version,
+            eligible_candidate_count=batch.eligible_candidate_count,
+            excluded_candidates=batch.excluded_candidates,
+            recommendations=[
+                RecommendationResponse.model_validate(
+                    recommendation,
+                    from_attributes=True,
+                )
+                for recommendation in batch.recommendations
+            ],
+        )
 
     return application
 

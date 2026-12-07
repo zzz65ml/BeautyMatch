@@ -3,6 +3,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Literal
 
 import cv2
@@ -97,10 +98,19 @@ def load_synthetic_dataset(
     )
 
 
+@lru_cache(maxsize=1)
+def get_default_synthetic_dataset() -> SyntheticDataset:
+    return load_synthetic_dataset()
+
+
 def recommendation_candidates(
     dataset: SyntheticDataset,
 ) -> tuple[RecommendationCandidate, ...]:
     creators = {creator.creator_id: creator for creator in dataset.creators}
+    profiles = {
+        creator.creator_id: adapt_profile(creator.profile)
+        for creator in dataset.creators
+    }
     candidates: list[RecommendationCandidate] = []
     for tutorial in dataset.tutorials:
         creator = creators.get(tutorial.creator_id)
@@ -113,7 +123,7 @@ def recommendation_candidates(
                 creator_display_name=creator.display_name,
                 tutorial_title=tutorial.title,
                 makeup_style_tags=tutorial.makeup_style_tags,
-                profile=adapt_profile(creator.profile),
+                profile=profiles[creator.creator_id],
                 data_source=DATA_SOURCE,
                 is_synthetic=True,
             )
