@@ -54,6 +54,13 @@ test("consent, selfie preview, and real backend validation are connected", async
     "No face was detected. Use a clear, front-facing selfie.",
     { timeout: 60_000 },
   );
+  await page.getByRole("button", { name: "中文" }).click();
+  await expect(page.getByRole("heading", { name: "你的面部特征分析报告" })).toBeVisible();
+  await expect(
+    page.locator("div[role='alert']").filter({ hasText: "未检测到人脸。" }),
+  ).toContainText("未检测到人脸。请使用清晰、正对镜头的自拍。");
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("heading", { name: "Your makeup feature report" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Analysis report" })).toHaveCount(0);
 });
 
@@ -97,17 +104,34 @@ test("authorized real-face analysis is shown, corrected, persisted, and deleted"
   await page.getByText("Advanced technical details").click();
   await expect(page.getByText("Face length / width").first()).toBeVisible();
 
+  await page.getByLabel("Left eyelid").selectOption("Double eyelid");
+  await page.getByRole("button", { name: "Save corrections" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Your corrections were saved." }),
+  ).toBeVisible();
+
+  const recommendationResponse = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/recommendations/match") &&
+      response.request().method() === "POST",
+  );
+  await page.getByLabel("Choose a makeup style").selectOption("party");
+  await page.getByRole("button", { name: "Find matching tutorials" }).click();
+  const matchingResponse = await recommendationResponse;
+  expect(matchingResponse.status()).toBe(200);
+  const matching = await matchingResponse.json();
+  expect(matching.profile_schema_version).toBe("2.0");
+  expect(matching.selected_style).toBe("party");
+  expect(matching.recommendations.length).toBeLessThanOrEqual(5);
+  await expect(page.getByText("Synthetic demo").first()).toBeVisible();
+  await expect(page.getByText(/Overall match/).first()).toBeVisible();
+
   await page.setViewportSize({ width: 390, height: 844 });
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );
   expect(hasHorizontalOverflow).toBe(false);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByLabel("Left eyelid").selectOption("Double eyelid");
-  await page.getByRole("button", { name: "Save corrections" }).click();
-  await expect(
-    page.getByRole("status").filter({ hasText: "Your corrections were saved." }),
-  ).toBeVisible();
 
   const persisted = await page.evaluate(async (analysisId: string) => {
     const response = await fetch(
@@ -121,6 +145,8 @@ test("authorized real-face analysis is shown, corrected, persisted, and deleted"
   await page.getByRole("button", { name: "中文" }).click();
   await expect(page.getByRole("heading", { name: "分析结果一览" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "面部特征图" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "个性化妆容教程匹配" })).toBeVisible();
+  await expect(page.getByText("合成示例").first()).toBeVisible();
 
   await page.getByRole("button", { name: "删除已保存报告" }).click();
   await expect(

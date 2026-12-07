@@ -110,6 +110,50 @@ export interface ImageValidationResult {
   warnings: string[];
 }
 
+export type MakeupStyle = "natural" | "neutral" | "party" | "cute";
+
+export interface MatchedFeature {
+  identifier: string;
+  similarity: number;
+  effective_quality: number;
+  user_source: string;
+  candidate_source: string;
+}
+
+export interface RecommendationReason {
+  code: string;
+  feature_ids: string[];
+}
+
+export interface MakeupRecommendation {
+  creator_id: string;
+  tutorial_id: string;
+  creator_display_name: string;
+  tutorial_title: string;
+  makeup_style: MakeupStyle;
+  makeup_style_tags: MakeupStyle[];
+  facial_feature_similarity: number;
+  makeup_style_similarity: number;
+  overall_matching_score: number;
+  feature_coverage: number;
+  quality_weighted_coverage: number;
+  feature_matches: MatchedFeature[];
+  matched_features: string[];
+  explanation: RecommendationReason[];
+  reliability_warnings: string[];
+  data_source: "synthetic";
+  is_synthetic: true;
+}
+
+export interface RecommendationMatchResult {
+  analysis_id: string;
+  profile_schema_version: "2.0";
+  selected_style: MakeupStyle;
+  config_version: string;
+  eligible_candidate_count: number;
+  recommendations: MakeupRecommendation[];
+}
+
 export interface AnalysisApiError {
   error?: {
     code?: string;

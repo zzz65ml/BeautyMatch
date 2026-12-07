@@ -9,7 +9,10 @@ import {
   ColorEstimate,
   ImageValidationResult,
   Locale,
+  MakeupStyle,
+  MakeupRecommendation,
   Measurement,
+  RecommendationMatchResult,
 } from "@/lib/analysis";
 
 const text = {
@@ -196,6 +199,53 @@ const text = {
     applyConsent: "Consent first, then validate the selected photo.",
     demoPrivacy:
       "This local proof of concept uses an anonymous signed browser session, not a member account. Do not use shared or production data.",
+    matching: "Personalized tutorial matching",
+    matchingDescription:
+      "Choose a makeup style to compare this saved feature profile with local tutorial examples.",
+    chooseStyle: "Choose a makeup style",
+    naturalStyle: "Natural",
+    neutralStyle: "Neutral",
+    partyStyle: "Party",
+    cuteStyle: "Cute",
+    findRecommendations: "Find matching tutorials",
+    findingRecommendations: "Finding tutorials…",
+    matchingScore: "Overall match",
+    facialSimilarity: "Facial-feature similarity",
+    styleSimilarity: "Style compatibility",
+    featureCoverage: "Feature coverage",
+    qualityCoverage: "Quality-weighted coverage",
+    eligibleTutorials: "Eligible tutorials",
+    matchReasons: "Why it may fit",
+    reliabilityNotes: "Important notes",
+    syntheticBadge: "Synthetic demo",
+    syntheticDisclaimer:
+      "These are generated prototype records, not real creators or tutorials. The experimental scores are not validated measures of suitability.",
+    noRecommendations:
+      "No tutorial met the current feature-quality and coverage requirements. Review your corrections or try another style.",
+    recommendationSessionExpired:
+      "This browser session cannot access the saved analysis. Run the analysis again in this browser.",
+    recommendationAnalysisMissing:
+      "The saved analysis is unavailable. Run the analysis again before matching.",
+    scoreExplanation:
+      "Experimental formula: 70% facial-feature similarity + 30% style compatibility. This is not a validated measure of beauty or recommendation quality.",
+    tutorialLabel: "Tutorial",
+    creatorLabel: "Creator",
+    syntheticCreator: "Synthetic Creator",
+    reasonFace: "Some measured face proportions are similar.",
+    reasonEyes: "Some measured eye proportions are compatible.",
+    reasonProportions: "Some relative facial feature positions are similar.",
+    reasonSkin: "The sampled image colors are similar; lighting can change them.",
+    reasonLips: "Some measured lip proportions are similar.",
+    reasonNose: "Some measured nose proportions are similar.",
+    reasonIris: "The sampled iris image colors are similar; lighting can change them.",
+    reasonHair: "The estimated hair colors are similar; this estimate can be unreliable.",
+    reasonHairUnavailable: "Hair color was not compared because a reliable estimate was unavailable.",
+    reasonStyleExact: "The tutorial is tagged with the selected style.",
+    reasonStyleCompatible: "The tutorial has a compatible style tag.",
+    reasonStyleIncompatible: "The tutorial is tagged with an incompatible style.",
+    matchingWarningEstimated: "Some rule-estimated features contributed to this score.",
+    matchingWarningManual: "Some manually corrected or confirmed features contributed to this score.",
+    matchingWarningStyle: "The tutorial style does not match the selected style.",
   },
   zh: {
     brand: "BeautyMatch",
@@ -379,6 +429,52 @@ const text = {
     applyConsent: "请先同意处理说明，再验证所选照片。",
     demoPrivacy:
       "此本地概念验证使用签名匿名浏览器会话，而非会员账户。请勿用于共享或生产数据。",
+    matching: "个性化妆容教程匹配",
+    matchingDescription:
+      "选择妆容风格，将已保存的特征档案与本地教程示例进行比较。",
+    chooseStyle: "选择妆容风格",
+    naturalStyle: "自然",
+    neutralStyle: "中性",
+    partyStyle: "派对",
+    cuteStyle: "可爱",
+    findRecommendations: "查找匹配教程",
+    findingRecommendations: "正在查找教程…",
+    matchingScore: "综合匹配度",
+    facialSimilarity: "面部特征相似度",
+    styleSimilarity: "风格兼容度",
+    featureCoverage: "特征覆盖度",
+    qualityCoverage: "质量加权覆盖度",
+    eligibleTutorials: "符合条件的教程",
+    matchReasons: "可能适合的原因",
+    reliabilityNotes: "重要提示",
+    syntheticBadge: "合成示例",
+    syntheticDisclaimer:
+      "以下为生成的原型数据，并非真实博主或教程。实验性分数尚未验证其实际适用性。",
+    noRecommendations:
+      "没有教程满足当前特征质量和覆盖要求。请检查修正结果，或尝试其他风格。",
+    recommendationSessionExpired:
+      "此浏览器会话无法访问已保存的分析，请在当前浏览器中重新分析。",
+    recommendationAnalysisMissing: "已保存的分析不可用，请重新分析后再进行匹配。",
+    scoreExplanation:
+      "实验性公式：面部特征相似度占 70%，妆容风格兼容度占 30%。这不是颜值或推荐质量的验证指标。",
+    tutorialLabel: "教程",
+    creatorLabel: "创作者",
+    syntheticCreator: "合成创作者",
+    reasonFace: "部分面部几何比例相似。",
+    reasonEyes: "部分眼部测量比例兼容。",
+    reasonProportions: "部分面部特征相对位置相似。",
+    reasonSkin: "照片采样颜色相似；光线可能改变结果。",
+    reasonLips: "部分唇部测量比例相似。",
+    reasonNose: "部分鼻部测量比例相似。",
+    reasonIris: "虹膜照片采样颜色相似；光线可能改变结果。",
+    reasonHair: "估计发色相似；该估计可能不可靠。",
+    reasonHairUnavailable: "缺少可靠发色估计，因此未比较发色。",
+    reasonStyleExact: "教程标记了所选妆容风格。",
+    reasonStyleCompatible: "教程标记了兼容的妆容风格。",
+    reasonStyleIncompatible: "教程标记的风格与所选风格不兼容。",
+    matchingWarningEstimated: "部分规则估计特征参与了本次计算。",
+    matchingWarningManual: "部分手动修正或确认的特征参与了本次计算。",
+    matchingWarningStyle: "教程风格与所选风格不匹配。",
   },
 } satisfies Record<Locale, Record<string, string>>;
 
@@ -397,6 +493,28 @@ const geometryGroups = {
   ],
   nose: ["nose_width_ratio", "nose_length_ratio", "nose_offset_ratio"],
   lips: ["lip_width_ratio", "upper_lip_thickness", "lower_lip_thickness", "lip_thickness_ratio"],
+};
+
+const makeupStyles: MakeupStyle[] = ["natural", "neutral", "party", "cute"];
+const styleLabelKeys: Record<MakeupStyle, keyof typeof text.en> = {
+  natural: "naturalStyle",
+  neutral: "neutralStyle",
+  party: "partyStyle",
+  cute: "cuteStyle",
+};
+const recommendationReasonKeys: Record<string, keyof typeof text.en> = {
+  similar_face_proportions: "reasonFace",
+  compatible_eye_geometry: "reasonEyes",
+  similar_facial_proportions: "reasonProportions",
+  similar_skin_color_sample: "reasonSkin",
+  similar_lip_geometry: "reasonLips",
+  similar_nose_proportions: "reasonNose",
+  similar_iris_color_sample: "reasonIris",
+  similar_hair_color_estimate: "reasonHair",
+  hair_color_excluded_unavailable: "reasonHairUnavailable",
+  selected_makeup_style_exact: "reasonStyleExact",
+  selected_makeup_style_compatible: "reasonStyleCompatible",
+  selected_makeup_style_incompatible: "reasonStyleIncompatible",
 };
 
 const geometryGroupTitles: Record<string, Record<Locale, string>> = {
@@ -450,6 +568,8 @@ const backendErrorKeys: Record<string, string> = {
   model_not_configured: "model",
   model_invalid: "model",
   model_initialization_failed: "model",
+  unauthorized: "recommendationSessionExpired",
+  not_found: "recommendationAnalysisMissing",
   hair_model_invalid: "hairModel",
   hair_model_initialization_failed: "hairModel",
   hair_model_output_invalid: "hairModel",
@@ -523,6 +643,60 @@ function localizeCategory(value: string, locale: Locale): string {
   return mapping[value] ?? (locale === "zh" ? dict.unknown : value);
 }
 
+function isMakeupStyle(value: string): value is MakeupStyle {
+  return (
+    value === "natural" ||
+    value === "neutral" ||
+    value === "party" ||
+    value === "cute"
+  );
+}
+
+function localizeMakeupStyle(value: MakeupStyle, locale: Locale): string {
+  return text[locale][styleLabelKeys[value]];
+}
+
+function localizeRecommendationReason(code: string, locale: Locale): string {
+  const key = recommendationReasonKeys[code];
+  return key ? text[locale][key] : text[locale].generic;
+}
+
+function localizeRecommendationFeature(identifier: string, locale: Locale): string {
+  const dict = text[locale];
+  const featureName = identifier.split(".").pop() ?? "";
+  const categories: Record<string, string> = {
+    face_shape: dict.faceShape,
+    chin_geometry: dict.chinFeature,
+    left_eye_opening: dict.leftEyeShape,
+    right_eye_opening: dict.rightEyeShape,
+    left_eyelid_type: dict.leftEyelid,
+    right_eyelid_type: dict.rightEyelid,
+    skin: dict.skin,
+    eyes: dict.eye,
+    hair: dict.hair,
+  };
+  return measurementNames[featureName]?.[locale] ?? categories[featureName] ?? dict.face;
+}
+
+function localizeSyntheticCreator(name: string, locale: Locale): string {
+  const creatorNumber = /^Synthetic Creator (\d+)$/.exec(name)?.[1];
+  if (!creatorNumber) return name;
+  return `${text[locale].syntheticCreator} ${creatorNumber}`;
+}
+
+function localizeSyntheticTutorial(
+  recommendation: MakeupRecommendation,
+  locale: Locale,
+): string {
+  const tutorialNumber = recommendation.tutorial_id.slice(-3);
+  const tutorialStyle = recommendation.makeup_style_tags[0] ?? recommendation.makeup_style;
+  return `${localizeMakeupStyle(tutorialStyle, locale)} ${text[locale].tutorialLabel} ${tutorialNumber}`;
+}
+
+function formatSimilarity(value: number): string {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
 function localizeMessage(value: string, locale: Locale): string {
   const messages: Record<string, Record<Locale, string>> = {
     landmark_visibility_unavailable: {
@@ -532,6 +706,18 @@ function localizeMessage(value: string, locale: Locale): string {
     photo_color_estimates_are_lighting_sensitive: {
       en: text.en.warningColor,
       zh: text.zh.warningColor,
+    },
+    rule_estimated_features_participated: {
+      en: text.en.matchingWarningEstimated,
+      zh: text.zh.matchingWarningEstimated,
+    },
+    user_corrected_or_confirmed_features_participated: {
+      en: text.en.matchingWarningManual,
+      zh: text.zh.matchingWarningManual,
+    },
+    tutorial_style_is_incompatible_with_selection: {
+      en: text.en.matchingWarningStyle,
+      zh: text.zh.matchingWarningStyle,
     },
     facial_thirds_use_mesh_top_estimate: {
       en: text.en.warningThirds,
@@ -856,11 +1042,14 @@ export default function AnalysisWorkflow() {
   const [consented, setConsented] = useState(false);
   const [validating, setValidating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [matching, setMatching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [validated, setValidated] = useState(false);
   const [validation, setValidation] = useState<ImageValidationResult | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [selectedStyle, setSelectedStyle] = useState<MakeupStyle>("natural");
+  const [matchingResult, setMatchingResult] = useState<RecommendationMatchResult | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [corrections, setCorrections] = useState<Record<string, string>>({});
@@ -883,6 +1072,7 @@ export default function AnalysisWorkflow() {
     setValidated(false);
     setValidation(null);
     setResult(null);
+    setMatchingResult(null);
     setCorrections({});
     setFile(selected);
     setPreviewUrl(selected ? URL.createObjectURL(selected) : null);
@@ -926,6 +1116,7 @@ export default function AnalysisWorkflow() {
     form.append("consent", "true");
     try {
       setResult(await requestApi<AnalysisResult>("/analysis/face", { method: "POST", body: form }));
+      setMatchingResult(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "generic");
     } finally {
@@ -949,11 +1140,44 @@ export default function AnalysisWorkflow() {
         body: JSON.stringify({ corrections }),
       });
       setResult({ ...result, profile: saved.profile });
+      setMatchingResult(null);
       setNotice(dict.saveSuccess);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "generic");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const findRecommendations = async () => {
+    if (!result) return;
+    setMatching(true);
+    setMatchingResult(null);
+    setError("");
+    try {
+      const styleResponse = await requestApi<{ styles: MakeupStyle[] }>(
+        "/recommendations/styles",
+      );
+      if (!styleResponse.styles.includes(selectedStyle)) {
+        setError("generic");
+        return;
+      }
+      const recommendations = await requestApi<RecommendationMatchResult>(
+        "/recommendations/match",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            analysis_id: result.id,
+            selected_style: selectedStyle,
+          }),
+        },
+      );
+      setMatchingResult(recommendations);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "generic");
+    } finally {
+      setMatching(false);
     }
   };
 
@@ -964,6 +1188,7 @@ export default function AnalysisWorkflow() {
     try {
       await requestApi(`/analysis/${result.id}`, { method: "DELETE" });
       setResult(null);
+      setMatchingResult(null);
       setCorrections({});
       setFile(null);
       setPreviewUrl(null);
@@ -1379,6 +1604,149 @@ export default function AnalysisWorkflow() {
               >
                 {saving ? dict.saving : dict.saveCorrections}
               </button>
+            </section>
+
+            <section
+              aria-labelledby="matching-title"
+              className="rounded-3xl bg-white p-5 shadow-sm sm:p-7"
+            >
+              <h3 id="matching-title" className="text-lg font-semibold">
+                {dict.matching}
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-[#756661]">
+                {dict.matchingDescription}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-[#8b7b74]">
+                {dict.scoreExplanation}
+              </p>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <label className="text-sm text-[#756661]">
+                  {dict.chooseStyle}
+                  <select
+                    aria-label={dict.chooseStyle}
+                    value={selectedStyle}
+                    disabled={matching}
+                    onChange={(event) => {
+                      if (isMakeupStyle(event.target.value)) {
+                        setSelectedStyle(event.target.value);
+                        setMatchingResult(null);
+                      }
+                    }}
+                    className="mt-2 block w-full min-w-48 rounded-xl border border-[#e7d9d3] bg-white px-3 py-2 text-[#352824]"
+                  >
+                    {makeupStyles.map((style) => (
+                      <option key={style} value={style}>
+                        {localizeMakeupStyle(style, locale)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={findRecommendations}
+                  disabled={matching}
+                  aria-busy={matching}
+                  className="rounded-full bg-[#75474c] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#60383d] disabled:cursor-wait disabled:opacity-60"
+                >
+                  {matching ? dict.findingRecommendations : dict.findRecommendations}
+                </button>
+              </div>
+              {matchingResult && (
+                <div className="mt-5 space-y-4" aria-live="polite">
+                  <p className="text-sm text-[#756661]">
+                    {dict.eligibleTutorials}: {matchingResult.eligible_candidate_count}
+                    {" · "}
+                    {dict.syntheticBadge}
+                  </p>
+                  <p className="rounded-xl bg-[#f4ece7] px-4 py-3 text-sm leading-6 text-[#695c56]">
+                    {dict.syntheticDisclaimer}
+                  </p>
+                  {matchingResult.recommendations.length === 0 ? (
+                    <p role="status" className="rounded-xl bg-[#fbf8f6] p-4 text-sm">
+                      {dict.noRecommendations}
+                    </p>
+                  ) : (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      {matchingResult.recommendations.map((recommendation) => (
+                        <article
+                          key={recommendation.tutorial_id}
+                          className="rounded-2xl border border-[#eee5e0] bg-[#fdfbf9] p-4 sm:p-5"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <h4 className="font-semibold text-[#5f3d3d]">
+                                {localizeSyntheticTutorial(recommendation, locale)}
+                              </h4>
+                              <p className="mt-1 text-sm text-[#756661]">
+                                {dict.creatorLabel}:{" "}
+                                {localizeSyntheticCreator(
+                                  recommendation.creator_display_name,
+                                  locale,
+                                )}
+                              </p>
+                            </div>
+                            <span className="rounded-full bg-[#f4ece7] px-3 py-1 text-xs text-[#75474c]">
+                              {dict.syntheticBadge}
+                            </span>
+                          </div>
+                          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                            {[
+                              [dict.matchingScore, recommendation.overall_matching_score],
+                              [dict.facialSimilarity, recommendation.facial_feature_similarity],
+                              [dict.styleSimilarity, recommendation.makeup_style_similarity],
+                              [dict.featureCoverage, recommendation.feature_coverage],
+                              [dict.qualityCoverage, recommendation.quality_weighted_coverage],
+                            ].map(([label, value]) => (
+                              <div
+                                key={label}
+                                className="rounded-xl bg-white px-3 py-2"
+                              >
+                                <p className="text-xs text-[#8b7b74]">{label}</p>
+                                <p className="mt-1 text-sm font-semibold">
+                                  {formatSimilarity(Number(value))}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="mt-4">
+                            <h5 className="text-sm font-semibold">{dict.matchReasons}</h5>
+                            <ul className="mt-2 space-y-2 text-sm text-[#756661]">
+                              {recommendation.explanation.map((reason) => (
+                                <li key={reason.code}>
+                                  <span>{localizeRecommendationReason(reason.code, locale)}</span>
+                                  {reason.feature_ids.length > 0 && (
+                                    <span className="ml-1 text-xs text-[#8b7b74]">
+                                      (
+                                      {reason.feature_ids
+                                        .map((feature) =>
+                                          localizeRecommendationFeature(feature, locale),
+                                        )
+                                        .join(" · ")}
+                                      )
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                          {recommendation.reliability_warnings.length > 0 && (
+                            <details className="mt-4 rounded-xl bg-[#f4ece7] px-3 py-2">
+                              <summary className="cursor-pointer text-sm font-medium">
+                                {dict.reliabilityNotes}
+                              </summary>
+                              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs leading-5 text-[#756661]">
+                                {recommendation.reliability_warnings.map((warning) => (
+                                  <li key={warning}>{localizeMessage(warning, locale)}</li>
+                                ))}
+                              </ul>
+                            </details>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
 
             <InfoList

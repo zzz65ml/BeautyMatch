@@ -34,7 +34,7 @@ Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passe
 - [x] 3.4 Implement tutorial style compatibility, fixed 70/30 scoring, deterministic ranking, Top 5, and evidence-based explanations.
 - [x] 3.5 Add deterministic synthetic creator and tutorial profiles with explicit demo-data provenance.
 - [x] 3.6 Add styles, match, and demo-candidates APIs using the existing anonymous-session ownership boundary.
-- [ ] 3.7 Add bilingual makeup-style selection and real API-backed recommendation results to the existing analysis flow.
+- [x] 3.7 Add bilingual makeup-style selection and real API-backed recommendation results to the existing analysis flow.
 - [ ] 3.8 Run algorithm comparisons, regression/integration/E2E validation, and publish actual results and limitations.
 
 Formal member authentication, real creator data, and production deployment are outside this local prototype phase.
