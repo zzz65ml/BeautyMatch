@@ -1,0 +1,313 @@
+{
+  "config_version": "matching-experimental-v1",
+  "experimental_parameters": true,
+  "overall_weights": {
+    "facial_feature_similarity": 0.7,
+    "makeup_style_similarity": 0.3
+  },
+  "eligibility": {
+    "minimum_feature_coverage": 0.6,
+    "minimum_quality_weighted_coverage": 0.5,
+    "minimum_comparable_features": 3,
+    "minimum_comparable_groups": 2,
+    "maximum_recommendations": 5
+  },
+  "quality": {
+    "minimum_automatic_quality": 0.45,
+    "minimum_estimated_quality": 0.65,
+    "minimum_color_quality": 0.35,
+    "manual_default_quality": 0.8,
+    "estimated_source_multiplier": 0.75,
+    "expression_sensitive_multiplier": 0.6
+  },
+  "feature_groups": {
+    "face_geometry": {
+      "weight": 0.25,
+      "features": [
+        {
+          "id": "geometry.face_length_width_ratio",
+          "kind": "numeric",
+          "weight": 0.35,
+          "tolerance": 0.18,
+          "valid_range": [0.0, 3.0]
+        },
+        {
+          "id": "geometry.jaw_width_ratio",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.12,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "geometry.cheekbone_width_ratio",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.12,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "geometry.chin_width_ratio",
+          "kind": "numeric",
+          "weight": 0.15,
+          "tolerance": 0.1,
+          "valid_range": [0.0, 1.0]
+        }
+      ],
+      "fallback_categories": [
+        {
+          "id": "categories.face_shape",
+          "kind": "category",
+          "weight": 0.7,
+          "compatibility_key": "face_shape",
+          "allowed_values": ["Oval", "Round", "Square", "Heart", "Oblong", "Unknown"]
+        },
+        {
+          "id": "categories.chin_geometry",
+          "kind": "category",
+          "weight": 0.3,
+          "compatibility_key": "chin_geometry",
+          "allowed_values": ["Narrow chin", "Broad chin", "Rounded/average chin", "Unknown"]
+        }
+      ]
+    },
+    "eye_geometry": {
+      "weight": 0.25,
+      "features": [
+        {
+          "id": "geometry.left_eye_aspect_ratio",
+          "kind": "numeric",
+          "weight": 0.08,
+          "tolerance": 0.07,
+          "valid_range": [0.0, 1.0],
+          "expression_sensitive": true
+        },
+        {
+          "id": "geometry.right_eye_aspect_ratio",
+          "kind": "numeric",
+          "weight": 0.08,
+          "tolerance": 0.07,
+          "valid_range": [0.0, 1.0],
+          "expression_sensitive": true
+        },
+        {
+          "id": "geometry.eye_width_face_ratio",
+          "kind": "numeric",
+          "weight": 0.22,
+          "tolerance": 0.08,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "geometry.eye_spacing_ratio",
+          "kind": "numeric",
+          "weight": 0.3,
+          "tolerance": 0.12,
+          "valid_range": [0.0, 3.0]
+        },
+        {
+          "id": "geometry.eye_corner_angle_degrees",
+          "kind": "numeric",
+          "weight": 0.17,
+          "tolerance": 8.0,
+          "valid_range": [-90.0, 90.0],
+          "circular_period": 180.0
+        },
+        {
+          "id": "categories.left_eyelid_type",
+          "kind": "category",
+          "weight": 0.075,
+          "compatibility_key": "eyelid_type",
+          "allowed_values": ["Monolid", "Double eyelid", "Hooded", "Inner double eyelid", "Uncertain", "Unconfirmed"]
+        },
+        {
+          "id": "categories.right_eyelid_type",
+          "kind": "category",
+          "weight": 0.075,
+          "compatibility_key": "eyelid_type",
+          "allowed_values": ["Monolid", "Double eyelid", "Hooded", "Inner double eyelid", "Uncertain", "Unconfirmed"]
+        }
+      ],
+      "fallback_categories": [
+        {
+          "id": "categories.left_eye_opening",
+          "kind": "category",
+          "weight": 0.5,
+          "compatibility_key": "eye_opening",
+          "allowed_values": ["Narrow eye opening", "Average eye opening", "Round eye opening", "Uncertain"]
+        },
+        {
+          "id": "categories.right_eye_opening",
+          "kind": "category",
+          "weight": 0.5,
+          "compatibility_key": "eye_opening",
+          "allowed_values": ["Narrow eye opening", "Average eye opening", "Round eye opening", "Uncertain"]
+        }
+      ]
+    },
+    "facial_proportions": {
+      "weight": 0.15,
+      "features": [
+        {
+          "id": "proportions.left_eye_center_x",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.06,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "proportions.right_eye_center_x",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.06,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "proportions.nose_tip_y",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.07,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "proportions.mouth_center_y",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.07,
+          "valid_range": [0.0, 1.0]
+        }
+      ],
+      "fallback_categories": []
+    },
+    "skin_color": {
+      "weight": 0.15,
+      "features": [
+        {
+          "id": "colors.skin",
+          "kind": "color",
+          "weight": 1.0,
+          "tolerance": 20.0,
+          "category_compatibility_key": null
+        }
+      ],
+      "fallback_categories": []
+    },
+    "lip_features": {
+      "weight": 0.1,
+      "features": [
+        {
+          "id": "geometry.lip_width_ratio",
+          "kind": "numeric",
+          "weight": 0.5,
+          "tolerance": 0.08,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "geometry.upper_lip_thickness",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.04,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "geometry.lower_lip_thickness",
+          "kind": "numeric",
+          "weight": 0.25,
+          "tolerance": 0.04,
+          "valid_range": [0.0, 1.0]
+        }
+      ],
+      "fallback_categories": []
+    },
+    "nose_features": {
+      "weight": 0.05,
+      "features": [
+        {
+          "id": "geometry.nose_width_ratio",
+          "kind": "numeric",
+          "weight": 0.7,
+          "tolerance": 0.07,
+          "valid_range": [0.0, 1.0]
+        },
+        {
+          "id": "geometry.nose_length_ratio",
+          "kind": "numeric",
+          "weight": 0.3,
+          "tolerance": 0.08,
+          "valid_range": [0.0, 1.0]
+        }
+      ],
+      "fallback_categories": []
+    },
+    "iris_color": {
+      "weight": 0.03,
+      "features": [
+        {
+          "id": "colors.eyes",
+          "kind": "color",
+          "weight": 1.0,
+          "tolerance": 16.0,
+          "category_compatibility_key": null
+        }
+      ],
+      "fallback_categories": []
+    },
+    "hair_color": {
+      "weight": 0.02,
+      "features": [
+        {
+          "id": "colors.hair",
+          "kind": "color",
+          "weight": 1.0,
+          "tolerance": 18.0,
+          "category_compatibility_key": "hair_color",
+          "allowed_values": ["Black", "Dark brown", "Brown", "Light brown", "Blonde", "Red", "Gray", "White", "Other", "Unknown", "unknown"]
+        }
+      ],
+      "fallback_categories": []
+    }
+  },
+  "category_compatibility": {
+    "face_shape": {
+      "Oval": {"Oval": 1.0, "Round": 0.55, "Square": 0.35, "Heart": 0.6, "Oblong": 0.4},
+      "Round": {"Oval": 0.55, "Round": 1.0, "Square": 0.45, "Heart": 0.45, "Oblong": 0.3},
+      "Square": {"Oval": 0.35, "Round": 0.45, "Square": 1.0, "Heart": 0.3, "Oblong": 0.4},
+      "Heart": {"Oval": 0.6, "Round": 0.45, "Square": 0.3, "Heart": 1.0, "Oblong": 0.35},
+      "Oblong": {"Oval": 0.4, "Round": 0.3, "Square": 0.4, "Heart": 0.35, "Oblong": 1.0}
+    },
+    "chin_geometry": {
+      "Narrow chin": {"Narrow chin": 1.0, "Rounded/average chin": 0.5, "Broad chin": 0.0},
+      "Rounded/average chin": {"Narrow chin": 0.5, "Rounded/average chin": 1.0, "Broad chin": 0.5},
+      "Broad chin": {"Narrow chin": 0.0, "Rounded/average chin": 0.5, "Broad chin": 1.0}
+    },
+    "eye_opening": {
+      "Narrow eye opening": {"Narrow eye opening": 1.0, "Average eye opening": 0.5, "Round eye opening": 0.0},
+      "Average eye opening": {"Narrow eye opening": 0.5, "Average eye opening": 1.0, "Round eye opening": 0.5},
+      "Round eye opening": {"Narrow eye opening": 0.0, "Average eye opening": 0.5, "Round eye opening": 1.0}
+    },
+    "eyelid_type": {
+      "Monolid": {"Monolid": 1.0, "Double eyelid": 0.25, "Hooded": 0.35, "Inner double eyelid": 0.4},
+      "Double eyelid": {"Monolid": 0.25, "Double eyelid": 1.0, "Hooded": 0.45, "Inner double eyelid": 0.75},
+      "Hooded": {"Monolid": 0.35, "Double eyelid": 0.45, "Hooded": 1.0, "Inner double eyelid": 0.4},
+      "Inner double eyelid": {"Monolid": 0.4, "Double eyelid": 0.75, "Hooded": 0.4, "Inner double eyelid": 1.0}
+    },
+    "hair_color": {
+      "Black": {"Black": 1.0, "Dark brown": 0.65, "Brown": 0.25, "Light brown": 0.0, "Blonde": 0.0, "Red": 0.0, "Gray": 0.0, "White": 0.0, "Other": 0.0},
+      "Dark brown": {"Black": 0.65, "Dark brown": 1.0, "Brown": 0.65, "Light brown": 0.25, "Blonde": 0.0, "Red": 0.0, "Gray": 0.0, "White": 0.0, "Other": 0.0},
+      "Brown": {"Black": 0.25, "Dark brown": 0.65, "Brown": 1.0, "Light brown": 0.65, "Blonde": 0.25, "Red": 0.25, "Gray": 0.0, "White": 0.0, "Other": 0.0},
+      "Light brown": {"Black": 0.0, "Dark brown": 0.25, "Brown": 0.65, "Light brown": 1.0, "Blonde": 0.65, "Red": 0.35, "Gray": 0.0, "White": 0.0, "Other": 0.0},
+      "Blonde": {"Black": 0.0, "Dark brown": 0.0, "Brown": 0.25, "Light brown": 0.65, "Blonde": 1.0, "Red": 0.35, "Gray": 0.25, "White": 0.25, "Other": 0.0},
+      "Red": {"Black": 0.0, "Dark brown": 0.0, "Brown": 0.25, "Light brown": 0.35, "Blonde": 0.35, "Red": 1.0, "Gray": 0.0, "White": 0.0, "Other": 0.0},
+      "Gray": {"Black": 0.0, "Dark brown": 0.0, "Brown": 0.0, "Light brown": 0.0, "Blonde": 0.25, "Red": 0.0, "Gray": 1.0, "White": 0.65, "Other": 0.0},
+      "White": {"Black": 0.0, "Dark brown": 0.0, "Brown": 0.0, "Light brown": 0.0, "Blonde": 0.25, "Red": 0.0, "Gray": 0.65, "White": 1.0, "Other": 0.0},
+      "Other": {"Black": 0.0, "Dark brown": 0.0, "Brown": 0.0, "Light brown": 0.0, "Blonde": 0.0, "Red": 0.0, "Gray": 0.0, "White": 0.0, "Other": 1.0}
+    }
+  },
+  "styles": {
+    "supported": ["natural", "neutral", "party", "cute"],
+    "compatibility": {
+      "natural": {"natural": 1.0, "neutral": 0.7, "party": 0.0, "cute": 0.45},
+      "neutral": {"natural": 0.7, "neutral": 1.0, "party": 0.25, "cute": 0.4},
+      "party": {"natural": 0.0, "neutral": 0.25, "party": 1.0, "cute": 0.4},
+      "cute": {"natural": 0.45, "neutral": 0.4, "party": 0.4, "cute": 1.0}
+    }
+  }
+}
