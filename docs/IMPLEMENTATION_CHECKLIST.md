@@ -1,0 +1,64 @@
+# Implementation Checklist
+
+## Phase 1 — Planning and initialization
+
+- [x] Define product scope, exclusions, assumptions, and phase gates.
+- [x] Document logical architecture and privacy/security boundaries.
+- [x] Draft PostgreSQL entities and versioned REST API contracts.
+- [x] Initialize frontend and backend scaffolds.
+- [x] Add local environment templates and ignore rules.
+- [x] Run backend test and frontend production build; record actual results.
+
+Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passed; `npm run lint` — passed.
+
+## Phase 2 — Facial analysis and matching proof of concept (priority)
+
+- [x] Define explicit consent, transient image processing, and no-original-retention behavior.
+- [x] Implement JPEG/PNG/WebP content checks, size/dimension/blur/exposure validation, EXIF orientation, and upload cleanup.
+- [x] Download the pinned official MediaPipe task asset with checksum verification; verify 478-point result contract and run real-model no-face integration.
+- [x] Implement explainable normalized geometry and coarse color descriptors using MediaPipe/OpenCV/NumPy.
+- [x] Define a versioned profile, heuristic quality values, missing fields, and Unknown/Uncertain handling.
+- [x] Implement skin/iris ROI sampling, Unknown hair status, and named/HEX makeup color ideas.
+- [x] Add profile persistence, correction, retrieval, deletion, and signed anonymous-session ownership (not member authentication).
+- [x] Add bilingual upload/report UI, local preview, landmark overlay, manual correction, and Playwright coverage.
+- [x] Add tests for invalid images, format/size/resolution/blur/exposure, mocked no/multiple faces, ratios, colors, missing features, session isolation, and deletion.
+- [x] Document model/source, feature rules, API, test evidence, and limitations; do not claim unmeasured accuracy.
+- [ ] Run positive actual-model extraction and manual report/color review with a consented real-person photo.
+- [ ] Add reliable occlusion detection and validated hair segmentation; these require appropriate model/data evidence.
+
+## Phase 3 — Persistence and authentication
+
+- [ ] Replace the Phase 2 anonymous-session owner with authenticated member identity and complete ownership checks.
+- [ ] Add production PostgreSQL migrations and durable account/consent lifecycle.
+- [ ] Implement secure registration/login/logout and role/ownership enforcement.
+- [ ] Persist only minimized report data; implement history and deletion semantics.
+- [ ] Test access isolation, consent requirements, and account lifecycle.
+
+## Phase 4 — Authorized catalog and API
+
+- [ ] Implement creator/tutorial/product/style schemas and admin CRUD.
+- [ ] Add source, authorization, verification, and demo-data labels.
+- [ ] Add creator/tutorial/product matching and explicit-currency budget filters.
+- [ ] Add YouTube Data API adapter using environment credentials and quota-aware errors.
+- [ ] Validate external shopping URLs and ensure no payment/order handling exists.
+
+## Phase 5 — Member experience
+
+- [ ] Implement bilingual landing/authentication/upload/report/style/results pages.
+- [ ] Integrate API loading, validation, failure, empty, consent, and deletion states.
+- [ ] Add creator/tutorial/product detail, budget filters, history, and favorites.
+- [ ] Validate mobile layout, accessibility, and keyboard navigation.
+
+## Phase 6 — Admin and data operations
+
+- [ ] Implement admin screens and protected catalog/user management workflows.
+- [ ] Ensure all edits retain provenance and validation; label demo records clearly.
+- [ ] Add pagination, search, price refresh/source timestamps, and safe URL validation.
+
+## Phase 7 — Quality and release readiness
+
+- [ ] Expand Pytest coverage for API, vision, matching, authorization, and privacy.
+- [ ] Add Playwright end-to-end coverage for member and admin flows.
+- [ ] Run accessibility, dependency, and security checks.
+- [ ] Document deployment, secrets, backups, retention, data sourcing, and limitations.
+- [ ] Verify all results and demo claims against actual test/evaluation evidence.

@@ -1,0 +1,68 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.env
+*.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+npm-debug.log*
+*.tsbuildinfo
+
+# Local databases and private analysis data
+uploads/
+user_uploads/
+analysis_records/
+private_data/
+facial_landmarks/
+backend/tests/real_faces/
+*.landmarks.json
+*.analysis.json
+*.face-profile.json
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.dump
+
+# Downloaded model weights (use the pinned download scripts)
+*.task
+*.tflite
+*.onnx
+*.pt
+*.pth
+*.safetensors
+backend/models/
+
+# Local data and generated files
+dist/
+build/
+tmp/
+temp/
+*.log
+frontend/playwright-report/
+frontend/test-results/
+.DS_Store
+Thumbs.db

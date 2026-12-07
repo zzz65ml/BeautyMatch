@@ -1,0 +1,385 @@
+from __future__ import annotations
+
+import os
+import secrets
+from uuid import UUID
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.sessions import SessionMiddleware
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+import cv2
+import numpy as np
+
+from app.analysis.errors import AnalysisError
+from app.analysis.features import migrate_profile_data, refresh_profile_derived_data
+from app.analysis.landmarks import MediaPipeLandmarker
+from app.analysis.image import MAX_UPLOAD_BYTES
+from app.analysis.schemas import (
+    AnalysisDocument,
+    AnalysisResult,
+    FacialFeatureProfile,
+    ImageValidationResult,
+    UserCorrections,
+)
+from app.analysis.service import FacialAnalysisService, LandmarkDetector
+from app.storage import FacialAnalysisRecord, get_session_factory
+from app.upload_limits import UploadSizeLimitMiddleware
+
+
+UPLOAD_MULTIPART_OVERHEAD = 256 * 1024
+
+
+def _session_secret() -> str:
+    secret = os.getenv("SESSION_SECRET")
+    if secret:
+        return secret
+    if os.getenv("APP_ENV", "development").lower() == "production":
+        raise RuntimeError("SESSION_SECRET must be configured in production.")
+    return secrets.token_urlsafe(32)
+
+
+def create_app(
+    database_url: str | None = None,
+    detector: LandmarkDetector | None = None,
+) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        yield
+        application.state.analysis_service.close()
+
+    application = FastAPI(
+        title="BeautyMatch API",
+        description=(
+            "Consent-based, makeup-relevant facial feature analysis. "
+            "No identity recognition, attractiveness scoring, or seasonal color typing."
+        ),
+        version="0.2.0",
+        lifespan=lifespan,
+    )
+    application.state.session_factory = get_session_factory(database_url)
+    application.state.analysis_service = FacialAnalysisService(
+        detector or MediaPipeLandmarker()
+    )
+    application.add_middleware(
+        SessionMiddleware,
+        secret_key=_session_secret(),
+        session_cookie="beautymatch_analysis_session",
+        max_age=60 * 60 * 24 * 7,
+        same_site="lax",
+        https_only=os.getenv("APP_ENV", "development").lower() == "production",
+    )
+    allowed_origins = [
+        origin.strip()
+        for origin in os.getenv(
+            "FRONTEND_ORIGINS",
+            "http://localhost:3000,http://127.0.0.1:3000",
+        ).split(",")
+        if origin.strip()
+    ]
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type"],
+    )
+    application.add_middleware(
+        UploadSizeLimitMiddleware,
+        max_body_bytes=MAX_UPLOAD_BYTES + UPLOAD_MULTIPART_OVERHEAD,
+        protected_paths={
+            "/api/v1/analysis/validate",
+            "/api/v1/analysis/face",
+        },
+    )
+
+    @application.exception_handler(AnalysisError)
+    async def analysis_error_handler(
+        request: Request,
+        exc: AnalysisError,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": {"code": exc.code, "message": exc.message}},
+        )
+
+    @application.exception_handler(HTTPException)
+    async def http_error_handler(
+        request: Request,
+        exc: HTTPException,
+    ) -> JSONResponse:
+        code = {
+            401: "unauthorized",
+            403: "forbidden",
+            404: "not_found",
+            422: "validation_error",
+        }.get(exc.status_code, "request_error")
+        message = exc.detail if isinstance(exc.detail, str) else "Request could not be completed."
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": {"code": code, "message": message}},
+            headers=exc.headers,
+        )
+
+    @application.exception_handler(RequestValidationError)
+    async def request_validation_error_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "error": {
+                    "code": "validation_error",
+                    "message": "The request is missing or contains invalid fields.",
+                }
+            },
+        )
+
+    @application.get("/api/v1/health", tags=["health"])
+    def health_check() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @application.post(
+        "/api/v1/analysis/validate",
+        response_model=ImageValidationResult,
+        tags=["analysis"],
+        responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {}},
+    )
+    async def validate_image(
+        response: Response,
+        file: UploadFile = File(...),
+        consent: bool = Form(...),
+    ) -> ImageValidationResult:
+        if not consent:
+            raise HTTPException(
+                status_code=400,
+                detail="Explicit consent is required before processing this selfie.",
+            )
+        try:
+            payload = await file.read(MAX_UPLOAD_BYTES + 1)
+            result = await run_in_threadpool(
+                application.state.analysis_service.validate,
+                payload,
+                file.filename,
+                file.content_type,
+            )
+        finally:
+            await file.close()
+        response.headers["Cache-Control"] = "no-store"
+        return result
+
+    @application.post(
+        "/api/v1/analysis/face",
+        response_model=AnalysisResult,
+        tags=["analysis"],
+        responses={400: {}, 413: {}, 415: {}, 422: {}, 503: {}},
+    )
+    async def analyze_face(
+        request: Request,
+        response: Response,
+        file: UploadFile = File(...),
+        consent: bool = Form(...),
+    ) -> AnalysisResult:
+        if not consent:
+            raise HTTPException(
+                status_code=400,
+                detail="Explicit consent is required before processing this selfie.",
+            )
+        try:
+            payload = await file.read(MAX_UPLOAD_BYTES + 1)
+            _, result = await run_in_threadpool(
+                application.state.analysis_service.analyze,
+                payload,
+                file.filename,
+                file.content_type,
+            )
+        finally:
+            await file.close()
+
+        owner_id = _get_or_create_owner_id(request, create=True)
+        session_factory: sessionmaker[Session] = application.state.session_factory
+        with session_factory() as session:
+            record = FacialAnalysisRecord(
+                id=result.id,
+                owner_session_id=owner_id,
+                created_at=result.created_at,
+                profile_json=result.profile.model_dump(mode="json"),
+                corrections_json={},
+            )
+            session.add(record)
+            session.commit()
+        response.headers["Cache-Control"] = "no-store"
+        return result
+
+    @application.get(
+        "/api/v1/analysis/{analysis_id}",
+        response_model=AnalysisDocument,
+        tags=["analysis"],
+        responses={401: {}, 404: {}},
+    )
+    def get_analysis(
+        request: Request,
+        response: Response,
+        analysis_id: UUID,
+    ) -> AnalysisDocument:
+        owner_id = _get_or_create_owner_id(request, create=False)
+        session_factory: sessionmaker[Session] = application.state.session_factory
+        with session_factory() as session:
+            record = _get_owned_record(session, str(analysis_id), owner_id)
+            profile = migrate_profile_data(record.profile_json)
+            profile_data = profile.model_dump(mode="json")
+            if record.profile_json != profile_data:
+                record.profile_json = profile_data
+                session.commit()
+            response.headers["Cache-Control"] = "no-store"
+            return AnalysisDocument(
+                id=record.id,
+                created_at=record.created_at,
+                profile=profile,
+            )
+
+    @application.patch(
+        "/api/v1/analysis/{analysis_id}",
+        response_model=AnalysisDocument,
+        tags=["analysis"],
+        responses={401: {}, 404: {}, 422: {}},
+    )
+    def correct_analysis(
+        request: Request,
+        response: Response,
+        analysis_id: UUID,
+        changes: UserCorrections,
+    ) -> AnalysisDocument:
+        owner_id = _get_or_create_owner_id(request, create=False)
+        session_factory: sessionmaker[Session] = application.state.session_factory
+        with session_factory() as session:
+            record = _get_owned_record(session, str(analysis_id), owner_id)
+            merged = {**record.corrections_json, **changes.corrections}
+            profile = migrate_profile_data(record.profile_json)
+            profile_data = profile.model_dump(mode="json")
+            profile_data["user_corrected_features"] = merged
+            _apply_profile_corrections(profile_data, changes.corrections)
+            profile = FacialFeatureProfile.model_validate(profile_data)
+            refresh_profile_derived_data(profile)
+            profile_data = profile.model_dump(mode="json")
+            record.corrections_json = merged
+            record.profile_json = profile_data
+            session.commit()
+            session.refresh(record)
+            response.headers["Cache-Control"] = "no-store"
+            return AnalysisDocument(
+                id=record.id,
+                created_at=record.created_at,
+                profile=profile,
+            )
+
+    @application.delete(
+        "/api/v1/analysis/{analysis_id}",
+        status_code=204,
+        tags=["analysis"],
+        responses={401: {}, 404: {}},
+    )
+    def delete_analysis(request: Request, analysis_id: UUID) -> Response:
+        owner_id = _get_or_create_owner_id(request, create=False)
+        session_factory: sessionmaker[Session] = application.state.session_factory
+        with session_factory() as session:
+            record = _get_owned_record(session, str(analysis_id), owner_id)
+            session.delete(record)
+            session.commit()
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+    return application
+
+
+def _get_or_create_owner_id(request: Request, create: bool) -> str:
+    owner_id = request.session.get("analysis_owner_id")
+    if owner_id is None and create:
+        owner_id = str(UUID(bytes=secrets.token_bytes(16), version=4))
+        request.session["analysis_owner_id"] = owner_id
+    if owner_id is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Analysis belongs to a different or expired browser session.",
+        )
+    return str(owner_id)
+
+
+def _get_owned_record(
+    session: Session,
+    analysis_id: str,
+    owner_id: str,
+) -> FacialAnalysisRecord:
+    record = session.scalar(
+        select(FacialAnalysisRecord).where(
+            FacialAnalysisRecord.id == analysis_id,
+            FacialAnalysisRecord.owner_session_id == owner_id,
+        )
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="Analysis was not found.")
+    return record
+
+
+def _apply_profile_corrections(
+    profile: dict[str, object],
+    corrections: dict[str, str],
+) -> None:
+    categories = dict(profile["categories"])
+    for key in (
+        "face_shape",
+        "left_eye_opening",
+        "right_eye_opening",
+        "left_eyelid_type",
+        "right_eyelid_type",
+    ):
+        if key in corrections:
+            categories[key] = corrections[key]
+    profile["categories"] = categories
+
+    colors = dict(profile["colors"])
+    for key, target in (("skin_color_hex", "skin"), ("eye_color_hex", "eyes")):
+        if key not in corrections:
+            continue
+        hex_value = corrections[key].lstrip("#")
+        rgb = [int(hex_value[index : index + 2], 16) for index in (0, 2, 4)]
+        lab_pixel = cv2.cvtColor(
+            np.asarray([[rgb]], dtype=np.float32) / 255,
+            cv2.COLOR_RGB2LAB,
+        )[0, 0]
+        colors[target] = {
+            "status": "user_corrected",
+            "rgb": rgb,
+            "hex": f"#{hex_value.upper()}",
+            "lab": [
+                round(float(lab_pixel[0]), 2),
+                round(float(lab_pixel[1]), 2),
+                round(float(lab_pixel[2]), 2),
+            ],
+            "category": "user_selected",
+            "quality": None,
+            "source": "manual",
+            "reliability": "not_assessed",
+            "note": "User-corrected color; no image-derived reliability score is assigned.",
+        }
+    if "hair_color" in corrections:
+        colors["hair"] = {
+            "status": "user_corrected",
+            "rgb": None,
+            "hex": None,
+            "lab": None,
+            "category": corrections["hair_color"],
+            "quality": None,
+            "source": "manual",
+            "reliability": "not_assessed",
+            "note": "Hair color was selected manually by the user.",
+        }
+    profile["colors"] = colors
+
+
+app = create_app()

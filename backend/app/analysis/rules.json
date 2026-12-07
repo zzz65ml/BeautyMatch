@@ -1,0 +1,64 @@
+{
+  "schema_version": "2.0",
+  "image": {
+    "max_upload_bytes": 10485760,
+    "min_width": 256,
+    "min_height": 256,
+    "max_width": 6000,
+    "max_height": 6000,
+    "max_pixels": 24000000,
+    "min_laplacian_variance": 25.0,
+    "min_mean_luminance": 35.0,
+    "max_mean_luminance": 225.0,
+    "max_clipped_pixel_fraction": 0.35
+  },
+  "landmarks": {
+    "expected_count": 478,
+    "max_faces": 5,
+    "max_roll_degrees": 15.0,
+    "max_yaw_offset_ratio": 0.18,
+    "min_face_detection_confidence": 0.5,
+    "min_face_presence_confidence": 0.5
+  },
+  "ratios": {
+    "round_face_max_length_width": 1.24,
+    "oval_face_min_length_width": 1.32,
+    "oblong_face_min_length_width": 1.55,
+    "square_face_min_jaw_cheek_ratio": 0.88,
+    "square_face_max_jaw_cheek_gap": 0.08,
+    "heart_face_min_cheek_jaw_ratio": 1.18,
+    "pointed_chin_max_width_ratio": 0.16,
+    "wide_chin_min_width_ratio": 0.29,
+    "narrow_eye_max_aspect_ratio": 0.22,
+    "round_eye_min_aspect_ratio": 0.32
+  },
+  "color": {
+    "skin_patch_radius_face_width": 0.035,
+    "skin_min_valid_pixels": 12,
+    "iris_inner_radius_fraction": 0.45,
+    "iris_outer_radius_fraction": 0.88,
+    "iris_min_valid_pixels": 5,
+    "min_lab_luminance": 12,
+    "max_lab_luminance": 94,
+    "max_lab_distance": 24,
+    "neutral_eye_saturation_max": 35,
+    "iris_min_lab_luminance": 20,
+    "brown_eye_luminance_max": 110,
+    "hazel_eye_hue_range": [8, 28],
+    "green_eye_hue_range": [29, 82],
+    "blue_eye_hue_range": [83, 135],
+    "warm_image_lab_a_min": 6,
+    "warm_image_lab_b_min": 8,
+    "cool_image_lab_b_max": 0,
+    "skin_lightness_low_max": 34,
+    "skin_lightness_high_min": 68,
+    "recommendation_min_color_quality": 0.2
+  },
+  "hair": {
+    "mask_confidence_min": 0.55,
+    "mask_erode_kernel": 3,
+    "min_valid_pixels": 40,
+    "min_mask_fraction": 0.002,
+    "usable_quality_min": 0.6
+  }
+}
