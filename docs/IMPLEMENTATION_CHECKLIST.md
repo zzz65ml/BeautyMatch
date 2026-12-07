@@ -29,7 +29,7 @@ Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passe
 ## Phase 3 — Facial feature matching and recommendation engine
 
 - [x] 3.1 Add versioned experimental matching configuration and a strict FacialFeatureProfile schema 2.0 adapter.
-- [ ] 3.2 Implement normalized numeric, angular, categorical, and CIELAB similarity functions.
+- [x] 3.2 Implement normalized numeric, angular, categorical, and CIELAB similarity functions.
 - [ ] 3.3 Add source/quality gates, grouped missing-feature handling, coverage, and insufficient-data outcomes.
 - [ ] 3.4 Implement tutorial style compatibility, fixed 70/30 scoring, deterministic ranking, Top 5, and evidence-based explanations.
 - [ ] 3.5 Add deterministic synthetic creator and tutorial profiles with explicit demo-data provenance.
