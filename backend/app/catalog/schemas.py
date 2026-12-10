@@ -1,0 +1,385 @@
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Literal
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
+
+from pydantic import AnyUrl, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.catalog.urls import validate_public_https_url
+
+
+MakeupStyleKey = Literal["natural", "neutral", "party", "cute"]
+CreatorScope = Literal["directory_listing", "tutorial_listing", "product_mentions"]
+CatalogStatus = Literal["draft", "published", "hidden"]
+CatalogDataSource = Literal["creator_submitted", "editorial", "youtube_data_api"]
+ProductCategory = Literal["lipstick", "blush", "eyeshadow", "foundation", "other"]
+SupportedCurrency = Literal[
+    "AUD", "CAD", "CNY", "EUR", "GBP", "HKD", "JPY", "KRW", "SGD", "USD"
+]
+
+
+class CatalogModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+
+class CreatorResponse(CatalogModel):
+    id: UUID
+    display_name: str
+    bio: str | None
+    locale: str
+    public_url: str | None
+    data_source: CatalogDataSource
+
+
+class TutorialResponse(CatalogModel):
+    id: UUID
+    creator_id: UUID
+    creator_display_name: str
+    provider: Literal["youtube", "manual"]
+    provider_video_id: str | None
+    title: str
+    description: str | None
+    locale: str
+    canonical_url: str
+    makeup_style_tags: list[MakeupStyleKey]
+    data_source: CatalogDataSource
+    verified_at: datetime | None
+    provider_metadata_fetched_at: datetime | None
+
+
+class ReferencePriceResponse(CatalogModel):
+    amount: Decimal
+    currency: SupportedCurrency
+    source_name: str
+    source_url: str
+    observed_at: datetime
+
+
+class ProductAlternativeResponse(CatalogModel):
+    id: UUID
+    brand: str
+    name: str
+    rationale: str
+    source_url: str
+
+
+class ShoppingLinkResponse(CatalogModel):
+    merchant: str
+    url: str
+    region: str
+    last_checked_at: datetime | None
+
+
+class ProductResponse(CatalogModel):
+    id: UUID
+    brand: str
+    name: str
+    category: ProductCategory
+    shade: str | None
+    locale: str
+    tags: list[str]
+    data_source: CatalogDataSource
+    source_url: str | None
+    shopping_links: list[ShoppingLinkResponse]
+    reference_prices: list[ReferencePriceResponse]
+    alternatives: list[ProductAlternativeResponse]
+
+
+class CatalogPage(CatalogModel):
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    items: list[CreatorResponse | TutorialResponse | ProductResponse]
+
+
+class CreatorCatalogResponse(CatalogModel):
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    items: list[CreatorResponse]
+
+
+class TutorialCatalogResponse(CatalogModel):
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    items: list[TutorialResponse]
+
+
+class ProductCatalogResponse(CatalogModel):
+    total: int = Field(ge=0)
+    limit: int = Field(ge=1, le=100)
+    offset: int = Field(ge=0)
+    items: list[ProductResponse]
+
+
+class AuthorizationGrant(CatalogModel):
+    evidence_reference: str = Field(min_length=1, max_length=255)
+    scopes: list[CreatorScope] = Field(min_length=1)
+    granted_at: datetime
+    expires_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_expiration(self) -> AuthorizationGrant:
+        if self.granted_at.tzinfo is None or self.granted_at.utcoffset() is None:
+            raise ValueError("Authorization grant time must include a timezone.")
+        if (
+            self.expires_at is not None
+            and (self.expires_at.tzinfo is None or self.expires_at.utcoffset() is None)
+        ):
+            raise ValueError("Authorization expiry must include a timezone.")
+        if self.expires_at is not None and self.expires_at <= self.granted_at:
+            raise ValueError("Authorization expiry must be later than its grant time.")
+        now = datetime.now(self.granted_at.tzinfo)
+        if self.granted_at > now:
+            raise ValueError("Authorization grant time cannot be in the future.")
+        if self.expires_at is not None and self.expires_at <= now:
+            raise ValueError("Expired authorization cannot be imported as active.")
+        if len(set(self.scopes)) != len(self.scopes):
+            raise ValueError("Authorization scopes must be unique.")
+        return self
+
+
+class CreatorImport(CatalogModel):
+    id: UUID
+    display_name: str = Field(min_length=1, max_length=160)
+    bio: str | None = Field(default=None, max_length=4000)
+    locale: str = Field(min_length=2, max_length=12)
+    public_url: AnyUrl | None = None
+    status: CatalogStatus = "draft"
+    data_source: Literal["creator_submitted", "editorial"]
+    authorization: AuthorizationGrant
+
+    @field_validator("public_url")
+    @classmethod
+    def require_https_public_url(cls, value: AnyUrl | None) -> AnyUrl | None:
+        if value is not None:
+            validate_public_https_url(str(value), "Creator profile URL")
+        return value
+
+
+class TutorialImport(CatalogModel):
+    id: UUID
+    creator_id: UUID
+    provider: Literal["youtube", "manual"]
+    provider_video_id: str | None = Field(default=None, max_length=128)
+    title: str = Field(min_length=1, max_length=300)
+    description: str | None = Field(default=None, max_length=5000)
+    locale: str = Field(min_length=2, max_length=12)
+    canonical_url: AnyUrl
+    makeup_style_tags: list[MakeupStyleKey] = Field(min_length=1)
+    status: CatalogStatus = "draft"
+    data_source: CatalogDataSource
+    verified_at: datetime | None = None
+    provider_metadata_fetched_at: datetime | None = None
+
+    @field_validator("canonical_url")
+    @classmethod
+    def require_https_tutorial_url(cls, value: AnyUrl) -> AnyUrl:
+        validate_public_https_url(str(value), "Tutorial URL")
+        return value
+
+    @model_validator(mode="after")
+    def validate_provider_id(self) -> TutorialImport:
+        if self.provider == "youtube" and not self.provider_video_id:
+            raise ValueError("YouTube tutorials require a provider video ID.")
+        if self.provider == "manual" and self.provider_video_id is not None:
+            raise ValueError("Manual tutorials cannot include a provider video ID.")
+        if self.provider == "youtube":
+            parsed_url = urlsplit(str(self.canonical_url))
+            query_video_id = parse_qs(parsed_url.query).get("v", [None])[0]
+            if (
+                parsed_url.hostname not in {"youtube.com", "www.youtube.com"}
+                or query_video_id != self.provider_video_id
+            ):
+                raise ValueError(
+                    "YouTube tutorial URL and provider video ID must refer to the same video."
+                )
+        if self.data_source == "youtube_data_api":
+            fetched_at = self.provider_metadata_fetched_at
+            if self.provider != "youtube" or fetched_at is None:
+                raise ValueError(
+                    "YouTube API metadata requires a YouTube video and fetch timestamp."
+                )
+            if fetched_at.tzinfo is None or fetched_at.utcoffset() is None:
+                raise ValueError("YouTube metadata timestamp must include a timezone.")
+            if fetched_at > datetime.now(fetched_at.tzinfo):
+                raise ValueError("YouTube metadata timestamp cannot be in the future.")
+            if fetched_at < datetime.now(fetched_at.tzinfo) - timedelta(days=30):
+                raise ValueError(
+                    "YouTube API metadata must be refreshed within the last 30 days."
+                )
+        elif self.provider_metadata_fetched_at is not None:
+            raise ValueError(
+                "Only YouTube API metadata records may include a provider fetch timestamp."
+            )
+        if self.verified_at is not None and (
+            self.verified_at.tzinfo is None or self.verified_at.utcoffset() is None
+        ):
+            raise ValueError("Tutorial verification timestamp must include a timezone.")
+        if self.status == "published" and self.verified_at is None:
+            raise ValueError(
+                "Published tutorials require an editorial verification timestamp."
+            )
+        if len(set(self.makeup_style_tags)) != len(self.makeup_style_tags):
+            raise ValueError("Tutorial style tags must be unique.")
+        return self
+
+
+class ShoppingLinkImport(CatalogModel):
+    id: UUID
+    merchant: str = Field(min_length=1, max_length=160)
+    url: AnyUrl
+    region: str = Field(min_length=2, max_length=12)
+
+    @field_validator("url")
+    @classmethod
+    def require_https_shopping_url(cls, value: AnyUrl) -> AnyUrl:
+        validate_public_https_url(str(value), "Shopping URL")
+        return value
+
+
+class ReferencePriceImport(CatalogModel):
+    amount: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    currency: SupportedCurrency
+    source_name: str = Field(min_length=1, max_length=160)
+    source_url: AnyUrl
+    observed_at: datetime
+
+    @field_validator("source_url")
+    @classmethod
+    def require_https_price_source(cls, value: AnyUrl) -> AnyUrl:
+        validate_public_https_url(str(value), "Price source URL")
+        return value
+
+    @field_validator("observed_at")
+    @classmethod
+    def require_observation_time(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Price observation time must include a timezone.")
+        if value > datetime.now(value.tzinfo):
+            raise ValueError("Price observation time cannot be in the future.")
+        return value
+
+
+class ProductImport(CatalogModel):
+    id: UUID
+    brand: str = Field(min_length=1, max_length=160)
+    name: str = Field(min_length=1, max_length=240)
+    category: ProductCategory
+    shade: str | None = Field(default=None, max_length=120)
+    locale: str = Field(min_length=2, max_length=12)
+    tags: list[str] = Field(default_factory=list, max_length=30)
+    status: CatalogStatus = "draft"
+    data_source: Literal["creator_submitted", "editorial"]
+    source_url: AnyUrl | None = None
+    shopping_links: list[ShoppingLinkImport] = Field(default_factory=list, max_length=20)
+    reference_prices: list[ReferencePriceImport] = Field(default_factory=list, max_length=20)
+
+    @field_validator("source_url")
+    @classmethod
+    def require_https_product_source(cls, value: AnyUrl | None) -> AnyUrl | None:
+        if value is not None:
+            validate_public_https_url(str(value), "Product source URL")
+        return value
+
+
+class ProductAlternativeImport(CatalogModel):
+    product_id: UUID
+    alternative_product_id: UUID
+    rationale: str = Field(min_length=1, max_length=500)
+    source_url: AnyUrl
+
+    @field_validator("source_url")
+    @classmethod
+    def require_https_alternative_source(cls, value: AnyUrl) -> AnyUrl:
+        validate_public_https_url(str(value), "Product alternative source URL")
+        return value
+
+    @model_validator(mode="after")
+    def validate_distinct_products(self) -> ProductAlternativeImport:
+        if self.product_id == self.alternative_product_id:
+            raise ValueError("A product cannot be its own alternative.")
+        return self
+
+
+class TutorialProductImport(CatalogModel):
+    tutorial_id: UUID
+    product_id: UUID
+    relation: Literal["creator_confirmed", "editorial"]
+    evidence_url: AnyUrl
+
+    @field_validator("evidence_url")
+    @classmethod
+    def require_https_evidence_url(cls, value: AnyUrl) -> AnyUrl:
+        validate_public_https_url(str(value), "Product evidence URL")
+        return value
+
+
+class CatalogImportPayload(CatalogModel):
+    creators: list[CreatorImport] = Field(default_factory=list, max_length=500)
+    tutorials: list[TutorialImport] = Field(default_factory=list, max_length=2000)
+    products: list[ProductImport] = Field(default_factory=list, max_length=2000)
+    tutorial_products: list[TutorialProductImport] = Field(
+        default_factory=list,
+        max_length=4000,
+    )
+    product_alternatives: list[ProductAlternativeImport] = Field(
+        default_factory=list,
+        max_length=4000,
+    )
+
+    @model_validator(mode="after")
+    def validate_unique_ids(self) -> CatalogImportPayload:
+        ids = (
+            [item.id for item in self.creators]
+            + [item.id for item in self.tutorials]
+            + [item.id for item in self.products]
+            + [
+                link.id
+                for product in self.products
+                for link in product.shopping_links
+            ]
+        )
+        if len(ids) != len(set(ids)):
+            raise ValueError("Catalog IDs must be unique across imported records.")
+        tutorials = {item.id: item for item in self.tutorials}
+        products = {item.id for item in self.products}
+        product_ids = set(products)
+        creators = {item.id: item for item in self.creators}
+        for association in self.tutorial_products:
+            tutorial = tutorials.get(association.tutorial_id)
+            if tutorial is None or association.product_id not in products:
+                raise ValueError(
+                    "Tutorial-product links must reference records in this import."
+                )
+            creator = creators.get(tutorial.creator_id)
+            if creator is None:
+                raise ValueError(
+                    "Product mentions require the related creator in this import."
+                )
+            if (
+                association.relation == "creator_confirmed"
+                and "product_mentions" not in creator.authorization.scopes
+            ):
+                raise ValueError(
+                    "Creator-confirmed product mentions require matching authorization."
+                )
+        alternative_pairs: set[tuple[UUID, UUID]] = set()
+        for alternative in self.product_alternatives:
+            pair = (alternative.product_id, alternative.alternative_product_id)
+            reverse_pair = (alternative.alternative_product_id, alternative.product_id)
+            if (
+                alternative.product_id not in product_ids
+                or alternative.alternative_product_id not in product_ids
+            ):
+                raise ValueError(
+                    "Product alternatives must reference products in this import."
+                )
+            if pair in alternative_pairs or reverse_pair in alternative_pairs:
+                raise ValueError("Product alternative pairs must be unique.")
+            alternative_pairs.add(pair)
+        return self

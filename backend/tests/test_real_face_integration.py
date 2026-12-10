@@ -7,10 +7,12 @@ import re
 
 import httpx
 import pytest
+from sqlalchemy import delete, text
 
 from app.analysis.landmarks import configured_model_path
 from app.analysis.hair import configured_model_path as configured_hair_model_path
 from app.main import create_app
+from app.storage import FacialAnalysisRecord, dispose_session_factory
 
 
 REAL_FACE_DIR = Path(
@@ -54,14 +56,30 @@ async def test_authorized_real_face_flow_and_same_participant_stability() -> Non
             "Blocked: provide at least two authorized photos named "
             "<participant>__<condition>.jpg in backend/tests/real_faces."
         )
+    database_url = os.getenv("TEST_DATABASE_URL")
+    if not database_url or not database_url.startswith("postgresql+psycopg://"):
+        pytest.fail(
+            "The authorized real-face regression requires TEST_DATABASE_URL to use "
+            "the configured PostgreSQL development database."
+        )
 
     _, photo_paths = pairs[0]
-    app = create_app(database_url="sqlite:///:memory:")
+    app = create_app(database_url=database_url)
     transport = httpx.ASGITransport(app=app)
+    created_ids: list[str] = []
     try:
+        engine = app.state.session_factory.kw["bind"]
+        assert engine.dialect.name == "postgresql"
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT current_database()")).scalar_one() == (
+                "beautymatch_dev"
+            )
+            assert connection.execute(text("SELECT current_user")).scalar_one() == (
+                "beautymatch_app"
+            )
+
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
             results: list[dict[str, object]] = []
-            created_ids: list[str] = []
             for photo_path in photo_paths:
                 content_type = {
                     ".jpg": "image/jpeg",
@@ -230,6 +248,12 @@ async def test_authorized_real_face_flow_and_same_participant_stability() -> Non
                 saved = await client.get(f"/api/v1/analysis/{result['id']}")
                 assert saved.status_code == 200
                 assert "landmarks" not in saved.json()
+                with app.state.session_factory() as session:
+                    stored = session.get(FacialAnalysisRecord, result["id"])
+                    assert stored is not None
+                    assert stored.profile_json["schema_version"] == "2.0"
+                    assert stored.owner_session_id
+                    assert "landmarks" not in stored.profile_json
                 results.append(result)
 
             first_profile = results[0]["profile"]
@@ -343,4 +367,14 @@ async def test_authorized_real_face_flow_and_same_participant_stability() -> Non
                 assert deleted.status_code == 204
                 assert (await client.get(f"/api/v1/analysis/{created_id}")).status_code == 404
     finally:
-        app.state.analysis_service.close()
+        try:
+            if created_ids:
+                with app.state.session_factory.begin() as session:
+                    session.execute(
+                        delete(FacialAnalysisRecord).where(
+                            FacialAnalysisRecord.id.in_(created_ids)
+                        )
+                    )
+        finally:
+            app.state.analysis_service.close()
+            dispose_session_factory(app.state.session_factory)

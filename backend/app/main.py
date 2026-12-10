@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from decimal import Decimal
 import os
 import secrets
 from uuid import UUID
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -28,6 +29,15 @@ from app.analysis.schemas import (
     UserCorrections,
 )
 from app.analysis.service import FacialAnalysisService, LandmarkDetector
+from app.catalog.schemas import (
+    CreatorCatalogResponse,
+    MakeupStyleKey,
+    ProductCatalogResponse,
+    ProductCategory,
+    SupportedCurrency,
+    TutorialCatalogResponse,
+)
+from app.catalog.service import list_creators, list_products, list_tutorials
 from app.recommendations.api_schemas import (
     DemoCandidatesResponse,
     DemoTutorial,
@@ -43,7 +53,11 @@ from app.recommendations.synthetic_dataset import (
     get_default_synthetic_dataset,
     recommendation_candidates,
 )
-from app.storage import FacialAnalysisRecord, get_session_factory
+from app.storage import (
+    FacialAnalysisRecord,
+    dispose_session_factory,
+    get_session_factory,
+)
 from app.upload_limits import UploadSizeLimitMiddleware
 
 
@@ -65,8 +79,13 @@ def create_app(
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
-        yield
-        application.state.analysis_service.close()
+        try:
+            yield
+        finally:
+            try:
+                application.state.analysis_service.close()
+            finally:
+                dispose_session_factory(application.state.session_factory)
 
     application = FastAPI(
         title="BeautyMatch API",
@@ -402,6 +421,62 @@ def create_app(
                 for recommendation in batch.recommendations
             ],
         )
+
+    @application.get(
+        "/api/v1/catalog/creators",
+        response_model=CreatorCatalogResponse,
+        tags=["catalog"],
+    )
+    def get_catalog_creators(
+        limit: int = Query(default=20, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+        locale: str | None = Query(default=None, min_length=2, max_length=12),
+    ) -> CreatorCatalogResponse:
+        with application.state.session_factory() as session:
+            return list_creators(session, limit, offset, locale)
+
+    @application.get(
+        "/api/v1/catalog/tutorials",
+        response_model=TutorialCatalogResponse,
+        tags=["catalog"],
+    )
+    def get_catalog_tutorials(
+        limit: int = Query(default=20, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+        locale: str | None = Query(default=None, min_length=2, max_length=12),
+        makeup_style: MakeupStyleKey | None = None,
+    ) -> TutorialCatalogResponse:
+        with application.state.session_factory() as session:
+            return list_tutorials(session, limit, offset, locale, makeup_style)
+
+    @application.get(
+        "/api/v1/catalog/products",
+        response_model=ProductCatalogResponse,
+        tags=["catalog"],
+    )
+    def get_catalog_products(
+        limit: int = Query(default=20, ge=1, le=100),
+        offset: int = Query(default=0, ge=0),
+        locale: str | None = Query(default=None, min_length=2, max_length=12),
+        category: ProductCategory | None = None,
+        max_price: Decimal | None = Query(default=None, gt=0),
+        currency: SupportedCurrency | None = None,
+    ) -> ProductCatalogResponse:
+        if (max_price is None) != (currency is None):
+            raise HTTPException(
+                status_code=422,
+                detail="A maximum price and its ISO currency must be supplied together.",
+            )
+        with application.state.session_factory() as session:
+            return list_products(
+                session,
+                limit,
+                offset,
+                locale,
+                category,
+                max_price,
+                currency,
+            )
 
     return application
 

@@ -1,17 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+
+import { useLocale } from "@/components/locale-provider";
 
 const copy = {
   en: {
     nav: "BeautyMatch",
     navAbout: "How it works",
+    catalog: "Catalog",
     signIn: "Member access soon",
     eyebrow: "BEAUTY, MATCHED TO YOU",
     title: "Makeup inspiration that starts with you.",
     intro:
       "Explore makeup ideas, creators, and products guided by your preferences and makeup-relevant facial features.",
     primary: "Try facial feature analysis",
+    catalogCta: "Explore the catalog",
     secondary: "For your eyes only",
     stepLabel: "A thoughtful three-step experience",
     steps: [
@@ -34,18 +38,21 @@ const copy = {
     noteTitle: "Built with care",
     note:
       "BeautyMatch does not rate attractiveness, recognize identity, or classify seasonal personal color. Recommendations are guidance, not guarantees.",
-    footer: "A student project in progress · No real creator or product data is shown yet.",
+    footer:
+      "A student project in progress · The authorized creator and product catalog is currently empty; matching examples are synthetic.",
     language: "中文",
   },
   zh: {
     nav: "BeautyMatch",
     navAbout: "了解流程",
+    catalog: "美妆目录",
     signIn: "会员功能开发中",
     eyebrow: "发现适合你的美妆灵感",
     title: "从了解自己开始，找到心仪妆容。",
     intro:
       "结合你的偏好与和妆容相关的可见面部特征，探索美妆灵感、创作者与产品。",
     primary: "体验面部特征分析",
+    catalogCta: "浏览美妆目录",
     secondary: "尊重你的隐私",
     stepLabel: "贴心的三步体验",
     steps: [
@@ -68,13 +75,14 @@ const copy = {
     noteTitle: "以负责任的方式打造",
     note:
       "BeautyMatch 不评判颜值、不识别身份，也不进行季节型个人色彩分类。推荐仅供参考，并非效果保证。",
-    footer: "本科毕业设计开发中 · 当前尚未展示真实博主或产品数据。",
+    footer:
+      "本科毕业设计开发中 · 当前已授权的创作者与产品目录为空；匹配示例为合成数据。",
     language: "English",
   },
 };
 
 export default function Home() {
-  const [locale, setLocale] = useState<"en" | "zh">("en");
+  const { locale, setLocale } = useLocale();
   const content = copy[locale];
 
   return (
@@ -97,6 +105,12 @@ export default function Home() {
           >
             {content.navAbout}
           </a>
+          <Link
+            href="/catalog"
+            className="hidden text-sm font-medium text-[#695c56] transition hover:text-[#9b5b63] sm:inline"
+          >
+            {content.catalog}
+          </Link>
           <button
             type="button"
             onClick={() => setLocale(locale === "en" ? "zh" : "en")}
@@ -129,12 +143,18 @@ export default function Home() {
             {content.intro}
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <a
-              href="#how-it-works"
+            <Link
+              href="/analysis"
               className="rounded-full bg-[#75474c] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#60383d]"
             >
               {content.primary}
-            </a>
+            </Link>
+            <Link
+              href="/catalog"
+              className="rounded-full border border-[#d9c4bb] px-6 py-3 text-sm font-semibold text-[#75474c] transition hover:border-[#c89a91]"
+            >
+              {content.catalogCta}
+            </Link>
             <span className="text-sm text-[#8b7b74]">{content.secondary}</span>
           </div>
         </div>

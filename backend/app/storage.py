@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import JSON, DateTime, String, create_engine
+from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -32,10 +33,18 @@ def create_session_factory(database_url: str | None = None) -> sessionmaker[Sess
         url,
         connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
         poolclass=StaticPool if url.endswith(":memory:") else None,
+        pool_pre_ping=True,
     )
-    Base.metadata.create_all(engine)
+    if engine.dialect.name == "sqlite":
+        Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
 def get_session_factory(database_url: str | None = None) -> sessionmaker[Session]:
     return create_session_factory(database_url)
+
+
+def dispose_session_factory(factory: sessionmaker[Session]) -> None:
+    bind = factory.kw.get("bind")
+    if isinstance(bind, Engine):
+        bind.dispose()

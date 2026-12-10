@@ -2,6 +2,7 @@
 
 import { ChangeEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { useLocale } from "@/components/locale-provider";
 import {
   API_BASE_URL,
   AnalysisApiError,
@@ -1036,7 +1037,7 @@ function ProportionVisualization({
 }
 
 export default function AnalysisWorkflow() {
-  const [locale, setLocale] = useState<Locale>("en");
+  const { locale, setLocale } = useLocale();
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [consented, setConsented] = useState(false);
@@ -1054,10 +1055,6 @@ export default function AnalysisWorkflow() {
   const [notice, setNotice] = useState("");
   const [corrections, setCorrections] = useState<Record<string, string>>({});
   const dict = text[locale];
-
-  useEffect(() => {
-    document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
-  }, [locale]);
 
   useEffect(() => {
     return () => {

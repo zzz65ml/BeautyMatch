@@ -10,9 +10,9 @@ import cv2
 import numpy as np
 
 from app.analysis.schemas import FacialFeatureProfile, FacialProportions, GeometryFeatures
+from app.catalog.candidate_adapter import adapt_synthetic_tutorial_candidate
 from app.recommendations.config import MatchingConfig, load_matching_config
 from app.recommendations.engine import RecommendationCandidate
-from app.recommendations.profile_adapter import adapt_profile
 
 DATASET_VERSION = "synthetic-catalog-v1"
 DEFAULT_SEED = 202503
@@ -107,23 +107,19 @@ def recommendation_candidates(
     dataset: SyntheticDataset,
 ) -> tuple[RecommendationCandidate, ...]:
     creators = {creator.creator_id: creator for creator in dataset.creators}
-    profiles = {
-        creator.creator_id: adapt_profile(creator.profile)
-        for creator in dataset.creators
-    }
     candidates: list[RecommendationCandidate] = []
     for tutorial in dataset.tutorials:
         creator = creators.get(tutorial.creator_id)
         if creator is None:
             raise ValueError(f"Synthetic tutorial has no creator: {tutorial.tutorial_id}.")
         candidates.append(
-            RecommendationCandidate(
+            adapt_synthetic_tutorial_candidate(
                 creator_id=creator.creator_id,
                 tutorial_id=tutorial.tutorial_id,
                 creator_display_name=creator.display_name,
                 tutorial_title=tutorial.title,
                 makeup_style_tags=tutorial.makeup_style_tags,
-                profile=profiles[creator.creator_id],
+                profile=creator.profile,
                 data_source=DATA_SOURCE,
                 is_synthetic=True,
             )
