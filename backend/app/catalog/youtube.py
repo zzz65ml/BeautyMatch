@@ -2,20 +2,25 @@ from __future__ import annotations
 
 import os
 import hashlib
+import re
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 import httpx
 
 
 YOUTUBE_SEARCH_URL = "https://youtube.googleapis.com/youtube/v3/search"
-YOUTUBE_SEARCH_QUOTA_COST = 100
+YOUTUBE_SEARCH_QUOTA_COST = 1
 MAX_DAILY_SEARCH_CALLS = 100
 SEARCH_CACHE_TTL = timedelta(minutes=15)
 SEARCH_CACHE_CAPACITY = 128
+YOUTUBE_QUOTA_TIMEZONE = ZoneInfo("America/Los_Angeles")
+_VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _quota_lock = threading.Lock()
 _daily_search_calls: dict[tuple[str, str], int] = {}
 _search_cache: OrderedDict[
@@ -44,11 +49,13 @@ class YouTubeLocalQuotaLimitError(YouTubeProviderError):
 class YouTubeVideo:
     video_id: str
     title: str
-    description: str
+    description: str | None
     channel_id: str
     channel_title: str
+    thumbnail_url: str | None
     published_at: datetime | None
     metadata_fetched_at: datetime
+    metadata_warnings: tuple[str, ...] = ()
 
     @property
     def canonical_url(self) -> str:
@@ -140,8 +147,18 @@ def _is_quota_error(response: httpx.Response) -> bool:
 
 
 def _reserve_search_quota(api_key: str, daily_limit: int) -> None:
+    _reserve_search_quota_at(api_key, daily_limit, datetime.now(timezone.utc))
+
+
+def _reserve_search_quota_at(
+    api_key: str,
+    daily_limit: int,
+    now: datetime,
+) -> None:
     key_hash = hashlib.sha256(api_key.encode("utf-8")).hexdigest()
-    day = datetime.now(timezone.utc).date().isoformat()
+    if now.tzinfo is None or now.utcoffset() is None:
+        raise ValueError("Quota reservation time must be timezone-aware.")
+    day = now.astimezone(YOUTUBE_QUOTA_TIMEZONE).date().isoformat()
     bucket = (key_hash, day)
     with _quota_lock:
         used = _daily_search_calls.get(bucket, 0)
@@ -191,6 +208,7 @@ def _parse_search_results(
         raise YouTubeProviderError("YouTube returned an unexpected search response.")
 
     videos: list[YouTubeVideo] = []
+    seen_video_ids: set[str] = set()
     for item in payload["items"]:
         if not isinstance(item, dict):
             continue
@@ -199,8 +217,21 @@ def _parse_search_results(
         if not isinstance(video_identifier, dict) or not isinstance(snippet, dict):
             continue
         video_id = video_identifier.get("videoId")
-        if not isinstance(video_id, str) or not video_id:
+        if (
+            not isinstance(video_id, str)
+            or not _VIDEO_ID_PATTERN.fullmatch(video_id)
+            or video_id in seen_video_ids
+        ):
             continue
+        title = snippet.get("title")
+        channel_id = snippet.get("channelId")
+        channel_title = snippet.get("channelTitle")
+        if not all(
+            isinstance(value, str) and value.strip()
+            for value in (title, channel_id, channel_title)
+        ):
+            continue
+        seen_video_ids.add(video_id)
         published_at = snippet.get("publishedAt")
         try:
             published = (
@@ -210,15 +241,50 @@ def _parse_search_results(
             )
         except ValueError:
             published = None
+        if published is not None and (
+            published.tzinfo is None or published.utcoffset() is None
+        ):
+            published = None
+        thumbnail_url = _select_thumbnail_url(
+            snippet.get("thumbnails"),
+            video_id,
+        )
+        warnings: list[str] = []
+        if thumbnail_url is None:
+            warnings.append("missing_thumbnail")
+        if published is None:
+            warnings.append("missing_or_invalid_published_at")
         videos.append(
             YouTubeVideo(
                 video_id=video_id,
-                title=str(snippet.get("title", "")),
-                description=str(snippet.get("description", "")),
-                channel_id=str(snippet.get("channelId", "")),
-                channel_title=str(snippet.get("channelTitle", "")),
+                title=title,
+                description=None,
+                channel_id=channel_id,
+                channel_title=channel_title,
+                thumbnail_url=thumbnail_url,
                 published_at=published,
                 metadata_fetched_at=fetched_at,
+                metadata_warnings=tuple(warnings),
             )
         )
     return videos
+
+
+def _select_thumbnail_url(thumbnails: Any, video_id: str) -> str | None:
+    if not isinstance(thumbnails, dict):
+        return None
+    for size in ("maxres", "standard", "high", "medium", "default"):
+        thumbnail = thumbnails.get(size)
+        if not isinstance(thumbnail, dict):
+            continue
+        url = thumbnail.get("url")
+        if not isinstance(url, str):
+            continue
+        parsed = urlsplit(url)
+        if (
+            parsed.scheme == "https"
+            and parsed.hostname == "i.ytimg.com"
+            and parsed.path.startswith(f"/vi/{video_id}/")
+        ):
+            return url
+    return None

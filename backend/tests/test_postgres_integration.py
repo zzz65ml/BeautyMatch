@@ -19,8 +19,15 @@ from app.catalog.models import (
     ShoppingLink,
     Tutorial,
     TutorialMakeupStyle,
+    YouTubeDiscoveryCandidate,
 )
 from app.catalog.schemas import CatalogImportPayload
+from app.catalog.youtube_discovery import (
+    list_youtube_candidates,
+    save_youtube_candidates,
+    update_youtube_candidate_review,
+)
+from app.catalog.youtube import YouTubeVideo
 from app.main import create_app
 from app.storage import dispose_session_factory
 from conftest import textured_png
@@ -251,4 +258,53 @@ async def test_postgresql_catalog_scopes_import_and_outbound_links() -> None:
                 id=str(shopping_link_id)
             ).delete()
             session.query(Product).filter_by(id=str(product_id)).delete()
+        dispose_session_factory(factory)
+
+
+@pytest.mark.postgresql
+def test_postgresql_youtube_discovery_candidate_persistence() -> None:
+    database_url = os.getenv("TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("Set TEST_DATABASE_URL to a migrated local PostgreSQL database.")
+    if not database_url.startswith("postgresql+psycopg://"):
+        pytest.fail("TEST_DATABASE_URL must use the postgresql+psycopg driver.")
+
+    video_id = f"bmtest{uuid4().hex[:5]}"
+    fetched_at = datetime.now(timezone.utc)
+    video = YouTubeVideo(
+        video_id=video_id,
+        title="PostgreSQL discovery fixture",
+        description="Test-only metadata.",
+        channel_id="test-channel",
+        channel_title="Integration Fixture",
+        thumbnail_url=None,
+        published_at=fetched_at,
+        metadata_fetched_at=fetched_at,
+        metadata_warnings=("missing_thumbnail",),
+    )
+    app = create_app(database_url=database_url)
+    factory = app.state.session_factory
+    try:
+        with factory.begin() as session:
+            result = save_youtube_candidates(session, [video])
+            assert result.inserted == 1
+            assert result.refreshed == 0
+        with factory.begin() as session:
+            update_youtube_candidate_review(
+                session,
+                video_id,
+                "approved",
+                "Integration test review.",
+            )
+        with factory() as session:
+            candidates = list_youtube_candidates(session, "approved")
+            candidate = next(item for item in candidates if item.video_id == video_id)
+            assert candidate.title == video.title
+            assert candidate.review_status == "approved"
+            assert candidate.review_note == "Integration test review."
+        with factory.begin() as session:
+            candidate = session.get(YouTubeDiscoveryCandidate, video_id)
+            if candidate is not None:
+                session.delete(candidate)
+    finally:
         dispose_session_factory(factory)

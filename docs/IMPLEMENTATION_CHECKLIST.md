@@ -52,12 +52,18 @@ Formal member authentication, real creator data, and production deployment are o
 - [x] Confirm PostgreSQL directory counts and keep real catalog data separate from synthetic matching candidates.
 - [x] Review release diff and sensitive-file exclusions; create local English-language commits without merging or pushing.
 
-## Phase 5 — Member experience
+## Phase 5 — Real tutorial matching and personalized cosmetic recommendations
 
-- [ ] Implement bilingual landing/authentication/upload/report/style/results pages.
-- [ ] Integrate API loading, validation, failure, empty, consent, and deletion states.
-- [ ] Add creator/tutorial/product detail, budget filters, history, and favorites.
-- [ ] Validate mobile layout, accessibility, and keyboard navigation.
+- [x] 5.1 Add bounded YouTube style discovery, a PostgreSQL candidate review queue, duplicate/malformed-result handling, Pacific-time quota limits, and 30-day metadata expiry.
+- [ ] 5.2 Add real creator/tutorial matching only after resolving the YouTube API policy boundary; API discovery records currently remain isolated and unranked.
+- [ ] 5.3 Extend cosmetic product attributes with sourced shade, finish, texture, and compatibility data.
+- [ ] 5.4 Implement the versioned experimental personalized product recommendation engine.
+- [ ] 5.5 Require provenance and authorization for creator-used product evidence.
+- [ ] 5.6 Implement currency-safe per-item/kit budgets and sourced affordable alternatives.
+- [ ] 5.7 Connect the bilingual responsive recommendation workflow to actual backend responses.
+- [ ] 5.8 Run complete regression, algorithm evaluation, PostgreSQL, real-face, and Playwright validation; publish reports and Phase 6 readiness.
+
+Phase 5.1 validation: 22 catalog/unit tests and 3 PostgreSQL integration tests passed; Alembic reported no pending schema changes. Three actual bounded YouTube searches returned six unique pending candidates in the local database. No candidate has a tutorial suitability annotation, creator authorization, or product association.
 
 ## Phase 6 — Admin and data operations
 

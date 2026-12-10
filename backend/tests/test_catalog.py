@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -19,17 +21,30 @@ from app.catalog.models import (
     ProductPriceObservation,
     Tutorial,
     TutorialMakeupStyle,
+    YouTubeDiscoveryCandidate,
 )
 from app.catalog.schemas import CatalogImportPayload
+from app.catalog.youtube_discovery import (
+    expire_stale_youtube_candidates,
+    list_youtube_candidates,
+    save_youtube_candidates,
+    update_youtube_candidate_review,
+)
 from app.catalog.youtube import (
+    MAX_DAILY_SEARCH_CALLS,
+    YOUTUBE_SEARCH_QUOTA_COST,
     YouTubeLocalQuotaLimitError,
     YouTubeDataAPI,
     YouTubeNotConfiguredError,
     YouTubeProviderError,
     YouTubeQuotaExceededError,
+    YouTubeVideo,
 )
+from app.catalog import youtube as youtube_module
 from app.main import create_app
 from app.recommendations.synthetic_dataset import get_default_synthetic_dataset
+from app.storage import dispose_session_factory
+from scripts.discover_youtube import _print_json
 from scripts.import_catalog import _has_postgresql_url
 
 
@@ -320,13 +335,21 @@ def test_youtube_adapter_requires_key_and_maps_mock_response() -> None:
             json={
                 "items": [
                     {
-                        "id": {"videoId": "video123"},
+                        "id": {"videoId": "video123456"},
                         "snippet": {
                             "title": "Sample tutorial",
                             "description": "Metadata fixture.",
                             "channelId": "channel123",
                             "channelTitle": "Authorized channel",
                             "publishedAt": "2025-01-02T03:04:05Z",
+                            "thumbnails": {
+                                "medium": {
+                                    "url": (
+                                        "https://i.ytimg.com/vi/video123456/"
+                                        "mqdefault.jpg"
+                                    )
+                                }
+                            },
                         },
                     }
                 ]
@@ -342,10 +365,17 @@ def test_youtube_adapter_requires_key_and_maps_mock_response() -> None:
     finally:
         client.close()
     assert len(videos) == 1
-    assert videos[0].canonical_url == "https://www.youtube.com/watch?v=video123"
+    assert videos[0].canonical_url == (
+        "https://www.youtube.com/watch?v=video123456"
+    )
     assert videos[0].published_at == datetime(
         2025, 1, 2, 3, 4, 5, tzinfo=timezone.utc
     )
+    assert videos[0].thumbnail_url == (
+        "https://i.ytimg.com/vi/video123456/mqdefault.jpg"
+    )
+    assert videos[0].description is None
+    assert videos[0].metadata_warnings == ()
 
 
 def test_youtube_adapter_reports_quota_errors_without_leaking_provider_payload() -> None:
@@ -415,6 +445,23 @@ def test_youtube_adapter_enforces_local_daily_search_limit() -> None:
         client.close()
 
 
+def test_youtube_search_quota_uses_current_request_cost_and_pacific_day() -> None:
+    assert YOUTUBE_SEARCH_QUOTA_COST == 1
+    assert MAX_DAILY_SEARCH_CALLS == 100
+    api_key = f"pacific-boundary-{uuid4()}"
+    youtube_module._daily_search_calls.clear()
+    youtube_module._reserve_search_quota_at(
+        api_key,
+        1,
+        datetime(2025, 1, 16, 7, 59, tzinfo=timezone.utc),
+    )
+    youtube_module._reserve_search_quota_at(
+        api_key,
+        1,
+        datetime(2025, 1, 16, 8, 1, tzinfo=timezone.utc),
+    )
+
+
 def test_youtube_search_uses_short_lived_cache() -> None:
     calls = 0
 
@@ -433,6 +480,15 @@ def test_youtube_search_uses_short_lived_cache() -> None:
     finally:
         client.close()
     assert calls == 1
+
+
+def test_discovery_cli_json_output_handles_non_ascii_titles(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _print_json({"title": "Glow ✨"})
+    output = capsys.readouterr().out
+    assert output.isascii()
+    assert json.loads(output) == {"title": "Glow ✨"}
 
 
 def test_stale_youtube_metadata_cleanup_removes_only_expired_records() -> None:
@@ -506,10 +562,33 @@ def test_youtube_adapter_skips_malformed_items() -> None:
                     json={
                         "items": [
                             {"id": None, "snippet": {}},
-                            {"id": {"videoId": "valid123"}, "snippet": "unexpected"},
                             {
-                                "id": {"videoId": "valid456"},
-                                "snippet": {"title": "Valid item"},
+                                "id": {"videoId": "valid123456"},
+                                "snippet": "unexpected",
+                            },
+                            {
+                                "id": {"videoId": "bad/id"},
+                                "snippet": {
+                                    "title": "Invalid ID",
+                                    "channelId": "channel",
+                                    "channelTitle": "Channel",
+                                },
+                            },
+                            {
+                                "id": {"videoId": "valid456789"},
+                                "snippet": {
+                                    "title": "Valid item",
+                                    "channelId": "channel456",
+                                    "channelTitle": "Channel 456",
+                                },
+                            },
+                            {
+                                "id": {"videoId": "valid456789"},
+                                "snippet": {
+                                    "title": "Duplicate item",
+                                    "channelId": "channel456",
+                                    "channelTitle": "Channel 456",
+                                },
                             },
                         ]
                     },
@@ -520,7 +599,79 @@ def test_youtube_adapter_skips_malformed_items() -> None:
             videos = client.search_videos("malformed fixture")
         finally:
             client.close()
-        assert [video.video_id for video in videos] == ["valid456"]
+        assert [video.video_id for video in videos] == ["valid456789"]
+        assert videos[0].metadata_warnings == (
+            "missing_thumbnail",
+            "missing_or_invalid_published_at",
+        )
+
+
+def test_youtube_candidate_storage_refreshes_metadata_and_expires() -> None:
+    app = create_app(database_url="sqlite:///:memory:")
+    factory = app.state.session_factory
+    now = datetime.now(timezone.utc)
+    video = YouTubeVideo(
+        video_id="cand1234567",
+        title="Fresh title",
+        description="API description",
+        channel_id="channel123",
+        channel_title="Channel",
+        thumbnail_url="https://i.ytimg.com/vi/cand1234567/hqdefault.jpg",
+        published_at=now,
+        metadata_fetched_at=now,
+    )
+    try:
+        with factory.begin() as session:
+            result = save_youtube_candidates(session, [video, video])
+            assert result.inserted == 1
+            assert result.refreshed == 1
+        with factory.begin() as session:
+            update_youtube_candidate_review(
+                session,
+                video.video_id,
+                "approved",
+                "Reviewed against the actual public video.",
+                now,
+            )
+        refreshed_video = replace(
+            video,
+            metadata_fetched_at=now + timedelta(minutes=1),
+        )
+        with factory.begin() as session:
+            result = save_youtube_candidates(session, [refreshed_video])
+            assert result.inserted == 0
+            assert result.refreshed == 1
+        with factory() as session:
+            candidates = list_youtube_candidates(session, "approved")
+            assert len(candidates) == 1
+            assert candidates[0].title == "Fresh title"
+            assert candidates[0].description is None
+            assert candidates[0].review_status == "approved"
+            assert candidates[0].review_note == (
+                "Reviewed against the actual public video."
+            )
+        changed_video = replace(
+            refreshed_video,
+            title="Updated title",
+            metadata_fetched_at=now + timedelta(minutes=2),
+        )
+        with factory.begin() as session:
+            save_youtube_candidates(session, [changed_video])
+        with factory() as session:
+            candidate = session.get(YouTubeDiscoveryCandidate, video.video_id)
+            assert candidate is not None
+            assert candidate.review_status == "pending"
+            assert candidate.reviewed_at is None
+            assert candidate.review_note is None
+        with factory.begin() as session:
+            assert expire_stale_youtube_candidates(
+                session,
+                now=now + timedelta(days=31),
+            ) == 1
+        with factory() as session:
+            assert session.get(YouTubeDiscoveryCandidate, video.video_id) is None
+    finally:
+        dispose_session_factory(factory)
 
 
 def test_candidate_adapter_preserves_synthetic_only_matching_boundary() -> None:

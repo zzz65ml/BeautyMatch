@@ -127,6 +127,36 @@ class TutorialMakeupStyle(Base):
     style_key: Mapped[str] = mapped_column(String(16), primary_key=True)
 
 
+class YouTubeDiscoveryCandidate(Base):
+    __tablename__ = "youtube_discovery_candidates"
+    __table_args__ = (
+        CheckConstraint(
+            "review_status IN ('pending', 'approved', 'rejected')",
+            name="ck_youtube_discovery_candidates_review_status",
+        ),
+    )
+
+    video_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    channel_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    channel_title: Mapped[str] = mapped_column(String(160), nullable=False)
+    thumbnail_url: Mapped[str | None] = mapped_column(String(2048))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    metadata_fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+    review_status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="pending",
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_note: Mapped[str | None] = mapped_column(String(500))
+
+
 class Product(Base):
     __tablename__ = "products"
     __table_args__ = (
