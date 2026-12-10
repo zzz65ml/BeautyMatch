@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.catalog.models import (
@@ -26,45 +26,8 @@ class CatalogImportError(ValueError):
 
 
 def import_catalog_payload(session: Session, payload: CatalogImportPayload) -> dict[str, int]:
-    creators_by_id = {str(item.id): item for item in payload.creators}
-    for tutorial in payload.tutorials:
-        creator = creators_by_id.get(str(tutorial.creator_id))
-        if creator is None:
-            raise CatalogImportError(
-                "Every tutorial must reference a creator in the same import."
-            )
-        if tutorial.status == "published" and not {
-            "directory_listing",
-            "tutorial_listing",
-        }.issubset(set(creator.authorization.scopes)):
-            raise CatalogImportError(
-                "Published tutorials require directory and tutorial listing authorization."
-            )
-        if tutorial.status == "published" and tutorial.verified_at is None:
-            raise CatalogImportError(
-                "Published tutorials require an editorial verification timestamp."
-            )
+    validate_catalog_import(session, payload)
 
-    for creator_data in payload.creators:
-        if creator_data.status == "published" and (
-            "directory_listing" not in creator_data.authorization.scopes
-        ):
-            raise CatalogImportError(
-                "Published creators require directory listing authorization."
-            )
-    for product in payload.products:
-        if product.status == "published" and product.source_url is None:
-            raise CatalogImportError(
-                "Published products require a traceable HTTPS source URL."
-            )
-        if product.status == "published" and any(
-            not price.source_url for price in product.reference_prices
-        ):
-            raise CatalogImportError(
-                "Published price observations require traceable source URLs."
-            )
-
-    _ensure_ids_are_new(session, payload)
     now = datetime.now(timezone.utc)
     for creator_data in payload.creators:
         creator = Creator(
@@ -142,6 +105,11 @@ def import_catalog_payload(session: Session, payload: CatalogImportPayload) -> d
             status=product_data.status,
             data_source=product_data.data_source,
             source_url=str(product_data.source_url) if product_data.source_url else None,
+            feature_profile_json=(
+                product_data.feature_profile.model_dump(mode="json")
+                if product_data.feature_profile is not None
+                else None
+            ),
             created_at=now,
             updated_at=now,
         )
@@ -154,6 +122,7 @@ def import_catalog_payload(session: Session, payload: CatalogImportPayload) -> d
                 url=str(link.url),
                 region=link.region,
                 created_at=now,
+                last_checked_at=link.last_checked_at,
             )
             for link in product_data.shopping_links
         )
@@ -196,11 +165,59 @@ def import_catalog_payload(session: Session, payload: CatalogImportPayload) -> d
         "creators": len(payload.creators),
         "tutorials": len(payload.tutorials),
         "products": len(payload.products),
+        "product_feature_profiles": sum(
+            product.feature_profile is not None for product in payload.products
+        ),
+        "synthetic_products": sum(
+            product.data_source == "synthetic" for product in payload.products
+        ),
         "shopping_links": sum(len(item.shopping_links) for item in payload.products),
         "tutorial_product_links": len(payload.tutorial_products),
         "reference_prices": sum(len(item.reference_prices) for item in payload.products),
         "product_alternatives": len(payload.product_alternatives),
     }
+
+
+def validate_catalog_import(session: Session, payload: CatalogImportPayload) -> None:
+    creators_by_id = {str(item.id): item for item in payload.creators}
+    for tutorial in payload.tutorials:
+        creator = creators_by_id.get(str(tutorial.creator_id))
+        if creator is None:
+            raise CatalogImportError(
+                "Every tutorial must reference a creator in the same import."
+            )
+        if tutorial.status == "published" and not {
+            "directory_listing",
+            "tutorial_listing",
+        }.issubset(set(creator.authorization.scopes)):
+            raise CatalogImportError(
+                "Published tutorials require directory and tutorial listing authorization."
+            )
+        if tutorial.status == "published" and tutorial.verified_at is None:
+            raise CatalogImportError(
+                "Published tutorials require an editorial verification timestamp."
+            )
+
+    for creator_data in payload.creators:
+        if creator_data.status == "published" and (
+            "directory_listing" not in creator_data.authorization.scopes
+        ):
+            raise CatalogImportError(
+                "Published creators require directory listing authorization."
+            )
+    for product in payload.products:
+        if product.status == "published" and product.source_url is None:
+            raise CatalogImportError(
+                "Published products require a traceable HTTPS source URL."
+            )
+        if product.status == "published" and any(
+            not price.source_url for price in product.reference_prices
+        ):
+            raise CatalogImportError(
+                "Published price observations require traceable source URLs."
+            )
+
+    _ensure_ids_are_new(session, payload)
 
 
 def expire_stale_youtube_metadata(
@@ -270,3 +287,17 @@ def _ensure_ids_are_new(session: Session, payload: CatalogImportPayload) -> None
                 raise CatalogImportError(
                     "Catalog import contains an identifier that already exists."
                 )
+    for product in payload.products:
+        duplicate = session.scalar(
+            select(Product.id).where(
+                func.lower(Product.brand) == product.brand.strip().lower(),
+                func.lower(Product.name) == product.name.strip().lower(),
+                Product.category == product.category,
+                func.lower(func.coalesce(Product.shade, ""))
+                == (product.shade or "").strip().lower(),
+            )
+        )
+        if duplicate is not None:
+            raise CatalogImportError(
+                "Catalog import duplicates an existing brand, name, category, and shade."
+            )

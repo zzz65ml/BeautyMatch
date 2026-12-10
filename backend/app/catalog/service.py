@@ -31,6 +31,7 @@ from app.catalog.schemas import (
     TutorialCatalogResponse,
     TutorialResponse,
 )
+from app.catalog.cosmetic_features import CosmeticProductFeatureProfile
 
 
 def list_creators(
@@ -277,6 +278,13 @@ def list_products(
                 tags=product.tags,
                 data_source=product.data_source,
                 source_url=product.source_url,
+                feature_profile=(
+                    CosmeticProductFeatureProfile.model_validate(
+                        product.feature_profile_json
+                    )
+                    if product.feature_profile_json is not None
+                    else None
+                ),
                 shopping_links=links_by_product[product.id],
                 reference_prices=prices_by_product[product.id],
                 alternatives=alternatives_by_product[product.id],

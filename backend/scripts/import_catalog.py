@@ -9,18 +9,21 @@ from pathlib import Path
 from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import ArgumentError
+from dotenv import load_dotenv
 
 from app.catalog.importing import (
     CatalogImportError,
     expire_stale_youtube_metadata,
     import_catalog_payload,
     revoke_authorization,
+    validate_catalog_import,
 )
 from app.catalog.schemas import CatalogImportPayload
 from app.storage import dispose_session_factory, get_session_factory
 
 
 def main() -> int:
+    load_dotenv(Path(__file__).parents[1] / ".env", override=False)
     parser = argparse.ArgumentParser(
         description="Validate or import an explicitly authorized local catalog JSON file."
     )
@@ -120,10 +123,26 @@ def main() -> int:
         finally:
             dispose_session_factory(factory)
     else:
+        if _has_postgresql_url():
+            factory = get_session_factory()
+            try:
+                with factory() as session:
+                    validate_catalog_import(session, payload)
+            except CatalogImportError as exc:
+                print(str(exc), file=sys.stderr)
+                return 2
+            finally:
+                dispose_session_factory(factory)
         counts = {
             "creators": len(payload.creators),
             "tutorials": len(payload.tutorials),
             "products": len(payload.products),
+            "product_feature_profiles": sum(
+                product.feature_profile is not None for product in payload.products
+            ),
+            "synthetic_products": sum(
+                product.data_source == "synthetic" for product in payload.products
+            ),
             "shopping_links": sum(len(item.shopping_links) for item in payload.products),
             "tutorial_product_links": len(payload.tutorial_products),
             "reference_prices": sum(
@@ -135,7 +154,9 @@ def main() -> int:
     action = "Imported" if args.apply else "Validated"
     print(
         f"{action}: {counts['creators']} creators, {counts['tutorials']} tutorials, "
-        f"{counts['products']} products, {counts['shopping_links']} shopping links, "
+        f"{counts['products']} products ({counts['product_feature_profiles']} with "
+        f"feature profiles; {counts['synthetic_products']} synthetic), "
+        f"{counts['shopping_links']} shopping links, "
         f"{counts['tutorial_product_links']} tutorial-product links, "
         f"{counts['reference_prices']} reference prices, "
         f"{counts['product_alternatives']} alternatives."

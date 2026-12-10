@@ -129,7 +129,37 @@ test("catalog supports bilingual browsing, sourced prices, and a currency-specif
             tags: [],
             data_source: "editorial",
             source_url: "https://example.com/product",
-            shopping_links: [],
+            feature_profile: {
+              schema_version: "1.0",
+              shade_code: "R-01",
+              representative_color: {
+                source: "manual_estimate",
+                hex: "#C06080",
+                rgb: [192, 96, 128],
+                lab: [52.98, 42.02, -0.02],
+                color_family: "rose",
+                source_url: null,
+              },
+              finish_tags: ["satin"],
+              texture_tags: ["cream"],
+              makeup_style_tags: ["natural"],
+              compatibility_attributes: {
+                documented_color_families: [],
+                documented_facial_feature_claims: [],
+                proposed_rules: [],
+              },
+              feature_availability: {},
+              verification_status: "reviewed",
+              last_verified_at: "2026-01-02T00:00:00Z",
+            },
+            shopping_links: [
+              {
+                merchant: "Example Shop",
+                url: "https://shop.example.com/product",
+                region: "US",
+                last_checked_at: "2026-01-02T00:00:00Z",
+              },
+            ],
             reference_prices: [
               {
                 amount: "12.50",
@@ -162,6 +192,13 @@ test("catalog supports bilingual browsing, sourced prices, and a currency-specif
     page.getByRole("heading", { name: "Explore creators, tutorials, and products." }),
   ).toBeVisible();
   await expect(page.getByText("Sample Lip Color")).toBeVisible();
+  await expect(page.getByText("Representative color: #C06080 · Rose")).toBeVisible();
+  await expect(page.getByText("Finish: Satin")).toBeVisible();
+  await expect(page.getByText("Texture: Cream")).toBeVisible();
+  await expect(page.getByText(/Last checked:/)).toBeVisible();
+  await expect(
+    page.getByText(/does not guarantee its appearance or shade match on skin/),
+  ).toBeVisible();
   await expect(page.getByText("$12.50")).toBeVisible();
   await page.getByLabel("Maximum price").fill("15");
   await page.getByRole("button", { name: "Apply filter" }).click();
@@ -170,6 +207,11 @@ test("catalog supports bilingual browsing, sourced prices, and a currency-specif
 
   await page.getByRole("button", { name: "中文" }).click();
   await expect(page.getByRole("heading", { name: "探索创作者、教程与产品。" })).toBeVisible();
+  await expect(page.getByText("代表色: #C06080 · 玫瑰色")).toBeVisible();
+  await expect(page.getByText("妆效: 缎光")).toBeVisible();
+  await expect(page.getByText("质地: 霜状")).toBeVisible();
+  await expect(page.getByText(/最近核查:/)).toBeVisible();
+  await expect(page.getByText(/不保证实际上脸效果或与肤色的精确匹配/)).toBeVisible();
   await expect(page.getByText(/参考价格: US\$12\.50/)).toBeVisible();
   await expect.poll(() => productQuery.get("locale")).toBe("zh");
 

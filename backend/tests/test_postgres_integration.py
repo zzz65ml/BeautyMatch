@@ -170,6 +170,7 @@ async def test_postgresql_catalog_scopes_import_and_outbound_links() -> None:
                             "merchant": "Example Merchant",
                             "url": "https://shop.example.com/product",
                             "region": "US",
+                            "last_checked_at": now.isoformat(),
                         }
                     ],
                     "reference_prices": [
@@ -213,6 +214,7 @@ async def test_postgresql_catalog_scopes_import_and_outbound_links() -> None:
         assert listed_product["shopping_links"][0]["url"] == (
             "https://shop.example.com/product"
         )
+        assert listed_product["shopping_links"][0]["last_checked_at"] is not None
         assert listed_product["reference_prices"][0]["amount"] == "19.99"
         assert listed_product["reference_prices"][0]["currency"] == "USD"
 

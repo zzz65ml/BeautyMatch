@@ -56,7 +56,8 @@ Formal member authentication, real creator data, and production deployment are o
 
 - [x] 5.1 Add bounded YouTube style discovery, a PostgreSQL candidate review queue, duplicate/malformed-result handling, Pacific-time quota limits, and 30-day metadata expiry.
 - [x] 5.2 Add an explicit creator-submitted matching mode using schema 2.0 profiles, creator-submitted tutorial style tags, and one current authorization grant covering directory, tutorial, and feature-profile scopes; keep YouTube API candidates isolated.
-- [ ] 5.3 Extend cosmetic product attributes with sourced shade, finish, texture, and compatibility data.
+- [x] 5.3 Add versioned cosmetic profiles, validated HEX/RGB/CIELAB conversion, supported category and tag dictionaries, feature availability/provenance, synthetic-draft isolation, duplicate-aware dry run, PostgreSQL migration, bilingual profile display, and tests.
+- [ ] Tutorial Suitability Matching remains unimplemented; do not infer suitability or creator facial features from YouTube metadata. Design only from compliant, authorized, independently reviewed evidence.
 - [ ] 5.4 Implement the versioned experimental personalized product recommendation engine.
 - [ ] 5.5 Require provenance and authorization for creator-used product evidence.
 - [ ] 5.6 Implement currency-safe per-item/kit budgets and sourced affordable alternatives.
@@ -66,6 +67,8 @@ Formal member authentication, real creator data, and production deployment are o
 Phase 5.1 validation: 22 catalog/unit tests and 3 PostgreSQL integration tests passed; Alembic reported no pending schema changes. Three actual bounded YouTube searches returned six unique pending candidates in the local database. No candidate has a tutorial suitability annotation, creator authorization, or product association.
 
 Phase 5.2 validation: the backend suite passed with 103 passed and 1 skipped; 7 focused PostgreSQL/catalog integration tests passed. Alembic upgraded the local PostgreSQL database to `20261212_0005` and `alembic check` reported no pending schema changes. Tests cover schema 2.0 validation, private JSON persistence, explicit data-source separation, same-grant scope requirements, authorization revocation, creator-submitted matching, and unchanged synthetic-default behavior. The skipped test remains documented by Pytest; no production creator profiles or tutorials were added.
+
+Phase 5.3 validation and actual data counts are recorded in [`PHASE_5_3_TEST_REPORT.md`](PHASE_5_3_TEST_REPORT.md). Phase 5.3 does not implement Phase 5.4 scoring or change the 70/30 creator matching formula.
 
 ## Phase 6 — Admin and data operations
 

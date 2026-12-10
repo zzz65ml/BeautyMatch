@@ -102,3 +102,39 @@ is not included in public creator/catalog responses. The matching API keeps
 explicitly requested. YouTube discovery candidates remain in their separate
 review table and are never queried, joined, or scored by either matching mode.
 Do not use the test fixtures or synthetic dataset as real creator data.
+
+## Cosmetic product features (Phase 5.3)
+
+The initial catalog preparation target is 10 lipstick products or shades, 5
+blush products or shades, and 5 eyeshadow products or shades. These are targets
+only; check actual PostgreSQL counts in
+[`PHASE_5_3_TEST_REPORT.md`](./PHASE_5_3_TEST_REPORT.md). Do not fabricate
+product records or source information to fill a target.
+
+Use the existing importer with a reviewed JSON file. Its first pass validates
+the feature schema and checks database duplicates without writing. Review all
+sources and then explicitly apply in a separate command:
+
+```powershell
+Set-Location D:\BeautyMatch\backend
+python scripts\import_catalog.py D:\local-data\reviewed-products.json
+python scripts\import_catalog.py D:\local-data\reviewed-products.json --apply
+```
+
+See [`COSMETIC_FEATURE_SCHEMA.md`](./COSMETIC_FEATURE_SCHEMA.md),
+[`COSMETIC_FEATURE_DICTIONARY.md`](./COSMETIC_FEATURE_DICTIONARY.md), and
+[`PRODUCT_DATA_COLLECTION_GUIDE.md`](./PRODUCT_DATA_COLLECTION_GUIDE.md) for
+field ranges, provenance, source verification, prices, external links, and
+synthetic fixture restrictions. Product colors are digital estimates/swatches,
+not guaranteed on-skin results. Foundation and concealer do not promise exact
+skin-shade matches. Synthetic products must be marked `synthetic`, remain
+draft-only, and have no real prices or shopping URLs.
+
+The catalog validates public HTTPS URL syntax but does not maintain a verified
+retailer-domain allowlist. Before publication, an operator must confirm that
+the named merchant and linked host correspond and that the link leads to the
+intended product. No Shopee/Lazada API, automatic scraping, price
+synchronization, or checkout is used.
+
+Tutorial Suitability Matching is also still unimplemented. Do not treat
+YouTube API metadata as suitability evidence or creator facial features.

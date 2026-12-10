@@ -20,7 +20,7 @@ const copy = {
     analysis: "Facial analysis",
     navigation: "Main navigation",
     language: "中文",
-    eyebrow: "AUTHORIZED BEAUTY DIRECTORY",
+    directoryEyebrow: "AUTHORIZED BEAUTY DIRECTORY",
     title: "Explore creators, tutorials, and products.",
     intro:
       "Catalog entries are shown only with the required listing authorization and source information. External links leave BeautyMatch.",
@@ -37,6 +37,12 @@ const copy = {
     watchTutorial: "Open tutorial",
     shop: "Visit merchant",
     shade: "Shade",
+    shadeCode: "Shade code",
+    color: "Representative color",
+    colorEstimateNote:
+      "A product swatch is informational and does not guarantee its appearance or shade match on skin.",
+    finish: "Finish",
+    texture: "Texture",
     styles: "Styles",
     source: "Source",
     checked: "Last checked",
@@ -65,10 +71,60 @@ const copy = {
     party: "Party",
     cute: "Cute",
     lipstick: "Lipstick",
+    lip_gloss: "Lip gloss",
     blush: "Blush",
     eyeshadow: "Eyeshadow",
     foundation: "Foundation",
+    concealer: "Concealer",
+    eyeliner: "Eyeliner",
+    mascara: "Mascara",
+    contour: "Contour",
+    highlighter: "Highlighter",
+    eyebrow: "Eyebrow products",
+    setting_powder: "Setting powder",
     other: "Other",
+    finishTags: {
+      matte: "Matte",
+      satin: "Satin",
+      glossy: "Glossy",
+      shimmer: "Shimmer",
+      metallic: "Metallic",
+      natural: "Natural",
+      dewy: "Dewy",
+    },
+    textureTags: {
+      cream: "Cream",
+      liquid: "Liquid",
+      powder: "Powder",
+      gel: "Gel",
+      stick: "Stick",
+      balm: "Balm",
+    },
+    colorFamilies: {
+      red: "Red",
+      pink: "Pink",
+      coral: "Coral",
+      peach: "Peach",
+      orange: "Orange",
+      brown: "Brown",
+      nude: "Nude",
+      mauve: "Mauve",
+      purple: "Purple",
+      berry: "Berry",
+      rose: "Rose",
+      bronze: "Bronze",
+      gold: "Gold",
+      champagne: "Champagne",
+      neutral: "Neutral",
+      unknown: "Unknown",
+    },
+    colorSources: {
+      manufacturer_provided: "Manufacturer swatch",
+      source_derived_approximate: "Approximate source-derived color",
+      manual_estimate: "Manual estimate",
+      synthetic: "Synthetic fixture",
+      unknown: "Unknown color",
+    },
     syntheticCreator: "Synthetic Creator",
     syntheticTutorial: "tutorial example",
     footer: "BeautyMatch is a local prototype; catalog records require documented authorization.",
@@ -79,7 +135,7 @@ const copy = {
     analysis: "面部特征分析",
     navigation: "主导航",
     language: "English",
-    eyebrow: "已授权的美妆目录",
+    directoryEyebrow: "已授权的美妆目录",
     title: "探索创作者、教程与产品。",
     intro:
       "只有具备相应展示授权并记录来源的目录内容才会显示。打开外部链接后将离开 BeautyMatch。",
@@ -96,6 +152,12 @@ const copy = {
     watchTutorial: "打开教程",
     shop: "访问商家",
     shade: "色号",
+    shadeCode: "色号代码",
+    color: "代表色",
+    colorEstimateNote:
+      "商品色卡仅供参考，不保证实际上脸效果或与肤色的精确匹配。",
+    finish: "妆效",
+    texture: "质地",
     styles: "妆容风格",
     source: "来源",
     checked: "最近核查",
@@ -124,10 +186,60 @@ const copy = {
     party: "派对",
     cute: "可爱",
     lipstick: "口红",
+    lip_gloss: "唇彩",
     blush: "腮红",
     eyeshadow: "眼影",
     foundation: "粉底",
+    concealer: "遮瑕",
+    eyeliner: "眼线",
+    mascara: "睫毛膏",
+    contour: "修容",
+    highlighter: "高光",
+    eyebrow: "眉部产品",
+    setting_powder: "定妆粉",
     other: "其他",
+    finishTags: {
+      matte: "哑光",
+      satin: "缎光",
+      glossy: "亮泽",
+      shimmer: "珠光",
+      metallic: "金属光",
+      natural: "自然妆效",
+      dewy: "水光",
+    },
+    textureTags: {
+      cream: "霜状",
+      liquid: "液体",
+      powder: "粉状",
+      gel: "凝胶",
+      stick: "棒状",
+      balm: "膏状",
+    },
+    colorFamilies: {
+      red: "红色",
+      pink: "粉色",
+      coral: "珊瑚色",
+      peach: "蜜桃色",
+      orange: "橙色",
+      brown: "棕色",
+      nude: "裸色",
+      mauve: "豆沙紫",
+      purple: "紫色",
+      berry: "莓果色",
+      rose: "玫瑰色",
+      bronze: "古铜色",
+      gold: "金色",
+      champagne: "香槟色",
+      neutral: "中性色",
+      unknown: "未知",
+    },
+    colorSources: {
+      manufacturer_provided: "品牌提供色卡",
+      source_derived_approximate: "来源估算色值",
+      manual_estimate: "人工估算",
+      synthetic: "合成测试数据",
+      unknown: "颜色未知",
+    },
     syntheticCreator: "合成创作者",
     syntheticTutorial: "教程示例",
     footer: "BeautyMatch 是本地原型；目录内容必须具备可追溯的授权记录。",
@@ -219,7 +331,7 @@ export default function CatalogBrowser() {
 
       <section className="mx-auto max-w-7xl px-6 pb-10 pt-8 sm:px-10 sm:pt-12">
         <p className="text-xs font-semibold tracking-[0.2em] text-[#a56f69]">
-          {copyForLocale.eyebrow}
+          {copyForLocale.directoryEyebrow}
         </p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-tight text-[#382825] sm:text-5xl">
           {copyForLocale.title}
@@ -370,6 +482,73 @@ export default function CatalogBrowser() {
                         {copyForLocale.shade}: {product.shade}
                       </p>
                     )}
+                    {product.feature_profile && (
+                      <div className="mt-3 space-y-2 text-sm text-[#756661]">
+                        {product.feature_profile.shade_code && (
+                          <p>
+                            {copyForLocale.shadeCode}:{" "}
+                            {product.feature_profile.shade_code}
+                          </p>
+                        )}
+                        {product.feature_profile.representative_color.hex && (
+                          <p className="flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="inline-block h-5 w-5 rounded-full border border-[#d9c4bb]"
+                              style={{
+                                backgroundColor:
+                                  product.feature_profile.representative_color.hex,
+                              }}
+                            />
+                            {copyForLocale.color}:{" "}
+                            {product.feature_profile.representative_color.hex}
+                            {product.feature_profile.representative_color.color_family !==
+                              "unknown" &&
+                              ` · ${
+                                copyForLocale.colorFamilies[
+                                  product.feature_profile.representative_color
+                                    .color_family
+                                ]
+                              }`}
+                          </p>
+                        )}
+                        {product.feature_profile.finish_tags.length > 0 && (
+                          <p>
+                            {copyForLocale.finish}:{" "}
+                            {product.feature_profile.finish_tags
+                              .map((tag) => copyForLocale.finishTags[tag])
+                              .join(" · ")}
+                          </p>
+                        )}
+                        {product.feature_profile.texture_tags.length > 0 && (
+                          <p>
+                            {copyForLocale.texture}:{" "}
+                            {product.feature_profile.texture_tags
+                              .map((tag) => copyForLocale.textureTags[tag])
+                              .join(" · ")}
+                          </p>
+                        )}
+                        {product.feature_profile.makeup_style_tags.length > 0 && (
+                          <p>
+                            {copyForLocale.styles}:{" "}
+                            {product.feature_profile.makeup_style_tags
+                              .map((style) => styleLabel(style, copyForLocale))
+                              .join(" · ")}
+                          </p>
+                        )}
+                        {product.feature_profile.representative_color.source !==
+                          "unknown" && (
+                          <p className="text-xs text-[#8b7b74]">
+                            {
+                              copyForLocale.colorSources[
+                                product.feature_profile.representative_color.source
+                              ]
+                            }
+                            . {copyForLocale.colorEstimateNote}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {product.reference_prices.length > 0 ? (
                       <div className="mt-4 space-y-2 border-t border-[#eee5e0] pt-3">
                         {product.reference_prices.map((price) => (
@@ -406,6 +585,14 @@ export default function CatalogBrowser() {
                         <ExternalLink href={link.url}>
                           {copyForLocale.shop} · {link.merchant}
                         </ExternalLink>
+                        {link.last_checked_at && (
+                          <p className="text-xs text-[#8b7b74]">
+                            {copyForLocale.checked}:{" "}
+                            {new Date(link.last_checked_at).toLocaleDateString(
+                              locale === "zh" ? "zh-CN" : "en-US",
+                            )}
+                          </p>
+                        )}
                       </div>
                     ))}
                     {product.alternatives.map((alternative) => (

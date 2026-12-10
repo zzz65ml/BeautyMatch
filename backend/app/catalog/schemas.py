@@ -9,6 +9,10 @@ from uuid import UUID
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.analysis.schemas import FacialFeatureProfile
+from app.catalog.cosmetic_features import (
+    CosmeticCategory,
+    CosmeticProductFeatureProfile,
+)
 from app.catalog.urls import validate_public_https_url
 
 
@@ -21,7 +25,8 @@ CreatorScope = Literal[
 ]
 CatalogStatus = Literal["draft", "published", "hidden"]
 CatalogDataSource = Literal["creator_submitted", "editorial", "youtube_data_api"]
-ProductCategory = Literal["lipstick", "blush", "eyeshadow", "foundation", "other"]
+ProductCategory = CosmeticCategory
+ProductDataSource = Literal["creator_submitted", "editorial", "synthetic"]
 SupportedCurrency = Literal[
     "AUD", "CAD", "CNY", "EUR", "GBP", "HKD", "JPY", "KRW", "SGD", "USD"
 ]
@@ -87,8 +92,9 @@ class ProductResponse(CatalogModel):
     shade: str | None
     locale: str
     tags: list[str]
-    data_source: CatalogDataSource
+    data_source: ProductDataSource
     source_url: str | None
+    feature_profile: CosmeticProductFeatureProfile | None = None
     shopping_links: list[ShoppingLinkResponse]
     reference_prices: list[ReferencePriceResponse]
     alternatives: list[ProductAlternativeResponse]
@@ -255,11 +261,23 @@ class ShoppingLinkImport(CatalogModel):
     merchant: str = Field(min_length=1, max_length=160)
     url: AnyUrl
     region: str = Field(min_length=2, max_length=12)
+    last_checked_at: datetime | None = None
 
     @field_validator("url")
     @classmethod
     def require_https_shopping_url(cls, value: AnyUrl) -> AnyUrl:
         validate_public_https_url(str(value), "Shopping URL")
+        return value
+
+    @field_validator("last_checked_at")
+    @classmethod
+    def validate_last_checked_at(cls, value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("Shopping link verification time must include a timezone.")
+        if value > datetime.now(value.tzinfo):
+            raise ValueError("Shopping link verification time cannot be in the future.")
         return value
 
 
@@ -295,8 +313,9 @@ class ProductImport(CatalogModel):
     locale: str = Field(min_length=2, max_length=12)
     tags: list[str] = Field(default_factory=list, max_length=30)
     status: CatalogStatus = "draft"
-    data_source: Literal["creator_submitted", "editorial"]
+    data_source: ProductDataSource
     source_url: AnyUrl | None = None
+    feature_profile: CosmeticProductFeatureProfile | None = None
     shopping_links: list[ShoppingLinkImport] = Field(default_factory=list, max_length=20)
     reference_prices: list[ReferencePriceImport] = Field(default_factory=list, max_length=20)
 
@@ -306,6 +325,64 @@ class ProductImport(CatalogModel):
         if value is not None:
             validate_public_https_url(str(value), "Product source URL")
         return value
+
+    @model_validator(mode="after")
+    def validate_product_provenance(self) -> ProductImport:
+        if self.status == "published" and self.source_url is None:
+            raise ValueError("Published products require a traceable HTTPS source URL.")
+        if self.data_source == "synthetic":
+            if self.status == "published":
+                raise ValueError("Synthetic products cannot be published.")
+            if self.source_url is not None or self.shopping_links or self.reference_prices:
+                raise ValueError(
+                    "Synthetic products cannot claim real source URLs, shopping links, or prices."
+                )
+            if self.feature_profile is not None:
+                profile = self.feature_profile
+                availability = profile.feature_availability.values()
+                if (
+                    profile.verification_status != "unverified"
+                    or profile.last_verified_at is not None
+                    or profile.representative_color.source not in {"unknown", "synthetic"}
+                    or profile.representative_color.source_url is not None
+                    or bool(profile.compatibility_attributes.documented_facial_feature_claims)
+                    or any(
+                        item.source not in {
+                            "unknown",
+                            "synthetic",
+                            "proposed_rule",
+                            "not_applicable",
+                        }
+                        or item.source_url is not None
+                        or item.verified_at is not None
+                        for item in availability
+                    )
+                ):
+                    raise ValueError(
+                        "Synthetic product features must remain explicitly unverified."
+                    )
+        elif self.feature_profile is not None:
+            if any(
+                item.source == "synthetic"
+                for item in self.feature_profile.feature_availability.values()
+            ) or self.feature_profile.representative_color.source == "synthetic":
+                raise ValueError(
+                    "Synthetic feature values cannot enter real product records."
+                )
+            if self.status == "published" and (
+                self.feature_profile.verification_status == "unverified"
+                or self.feature_profile.last_verified_at is None
+            ):
+                raise ValueError(
+                    "Published product features require a verified source and timestamp."
+                )
+        if self.feature_profile is not None and self.shade is not None:
+            shade_availability = self.feature_profile.feature_availability["shade_name"]
+            if shade_availability.status != "available":
+                raise ValueError(
+                    "A supplied shade name requires an available feature source."
+                )
+        return self
 
 
 class ProductAlternativeImport(CatalogModel):
@@ -367,6 +444,19 @@ class CatalogImportPayload(CatalogModel):
         )
         if len(ids) != len(set(ids)):
             raise ValueError("Catalog IDs must be unique across imported records.")
+        product_identities = [
+            (
+                product.brand.strip().lower(),
+                product.name.strip().lower(),
+                product.category,
+                (product.shade or "").strip().lower(),
+            )
+            for product in self.products
+        ]
+        if len(product_identities) != len(set(product_identities)):
+            raise ValueError(
+                "Catalog import contains duplicate brand, name, category, and shade records."
+            )
         tutorials = {item.id: item for item in self.tutorials}
         products = {item.id for item in self.products}
         product_ids = set(products)

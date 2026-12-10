@@ -186,6 +186,8 @@ async def test_catalog_lists_only_published_records_with_active_scopes() -> None
         "creators": 1,
         "tutorials": 1,
         "products": 2,
+        "product_feature_profiles": 0,
+        "synthetic_products": 0,
         "shopping_links": 1,
         "tutorial_product_links": 1,
         "reference_prices": 2,

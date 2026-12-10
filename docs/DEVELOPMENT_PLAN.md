@@ -11,9 +11,13 @@ This is the active phase tracker. The original product and architecture decision
 | 2.1 Facial analysis refinement and validation | Complete | Schema v2, feature dictionary, bilingual report, regression tests, and documented limitations |
 | 2.2 Final validation and Phase 3 readiness | Validation complete; two-photo results are limited observations | Actual-person backend integration, real-photo Playwright flow, environment checks, and test evidence in [`PHASE_2_2_TEST_REPORT.md`](PHASE_2_2_TEST_REPORT.md) and [`FACIAL_FEATURE_STABILITY_REPORT.md`](FACIAL_FEATURE_STABILITY_REPORT.md) |
 | 3. Facial feature matching prototype | Complete and released as `v0.3.0` on `main`; synthetic candidates only | Matching tests, synthetic ablation, actual-photo regression, Playwright, and frontend checks in [`PHASE_3_TEST_REPORT.md`](PHASE_3_TEST_REPORT.md) |
-| 4. Data management | Final acceptance complete on `feature/phase-4-data-management`; local commits recorded, merge/tag/push pending explicit approval | PostgreSQL head `20261210_0003`, 95 backend passes, 4 Playwright passes, consented real-face flow, live YouTube metadata check, frontend checks, and clean Alembic schema check; see [`PHASE_4_TEST_REPORT.md`](PHASE_4_TEST_REPORT.md) |
+| 4. Data management | Released as `v0.4.0` on `main` | PostgreSQL catalog, sourced-data workflow, bilingual catalog, and regression evidence in [`PHASE_4_TEST_REPORT.md`](PHASE_4_TEST_REPORT.md) |
+| 5.1 YouTube tutorial discovery | Complete | Bounded API adapter, PostgreSQL review queue, quota/error handling, and actual local discovery evidence |
+| 5.2 Creator-submitted matching | Complete | Explicit schema 2.0 creator matching with authorization; the existing 70/30 synthetic workflow is unchanged |
+| 5.3 Cosmetic product feature modeling | Complete | Versioned profile, color normalization, catalog importer, PostgreSQL migration, UI, and current evidence in [`PHASE_5_3_TEST_REPORT.md`](PHASE_5_3_TEST_REPORT.md) |
+| 5.4 Personalized product recommendation | Not started | Phase 5.3 defines input contract only; no product ranking is claimed |
 
-Phase 2.2 is complete. Phase 3 is a separate local prototype; it does not include formal member accounts, real creator profiles, or production deployment.
+Phase 2.2 and Phase 3 are complete. Phase 4 was released as `v0.4.0`. Phase 5.3 is complete on the dedicated feature branch; do not begin Phase 5.4 until separately requested.
 
 ## Phase 2 delivered
 
@@ -54,7 +58,7 @@ Phase 2.2 is complete. Phase 3 is a separate local prototype; it does not includ
 
 ## Phase 4 implementation
 
-Phase 4.1–4.9 implementation and final local acceptance are complete on `feature/phase-4-data-management`. The user has completed manual website acceptance. The branch remains separate from `main`; merging and pushing still require explicit release approval.
+Phase 4.1–4.9 implementation and final acceptance were completed and released as `v0.4.0`.
 
 1. PostgreSQL uses `DATABASE_URL`, SQLAlchemy, and Alembic; the local database remains separate from the existing SQLite file and isolated SQLite tests.
 2. The catalog schema stores creator grants and scopes, creator/tutorial/product provenance, tutorial style tags, outbound links, reference-price observations, tutorial-product evidence, and sourced alternatives.
@@ -63,6 +67,19 @@ Phase 4.1–4.9 implementation and final local acceptance are complete on `featu
 5. YouTube access is optional. Two bounded searches using the configured local key returned three actual metadata records in the final response; no key was printed and no results were imported. Quota and network error handling are covered by mock tests. YouTube API metadata has a 30-day expiry rule; the local cleanup command must be scheduled/run by the operator.
 6. `/catalog` presents bilingual creator/tutorial/product listings, cited reference prices, alternatives, and currency-specific budget input.
 7. The PostgreSQL directory currently has zero creator, tutorial, and product records. Phase 3 matching still consumes only 20 explicitly synthetic creator profiles and 100 synthetic tutorials in memory. Real creator/tutorial recommendations are not implemented and real directory data is not connected to matching.
+
+## Phase 5.3 — Cosmetic product feature modeling
+
+1. Added `products.feature_profile_json`, a nullable versioned schema `1.0` profile. Existing product identity, category, provenance, reference-price, shopping-link, and alternative records remain in their current tables.
+2. Defined supported product categories, finish/texture/style tags, color provenance, availability, documented compatibility claims, and separately marked experimental proposed rules. HEX/RGB/CIELAB values are normalized consistently with the existing OpenCV sRGB color path.
+3. Extended the local JSON importer with schema validation, synthetic-draft isolation, duplicate detection against the database, and dry-run/import summaries. A dry run performs no writes; application uses the existing transaction.
+4. Added bilingual display of sourced/manual color swatches, shade codes, finish/texture/style tags, and the no-guarantee color disclaimer.
+5. No real product record, source, price, or shopping URL is fabricated to meet the 10 lipstick, 5 blush, and 5 eyeshadow preparation targets. Actual local counts and validation are recorded in [`PHASE_5_3_TEST_REPORT.md`](PHASE_5_3_TEST_REPORT.md).
+6. The planned 0.4/0.3/0.2/0.1 product score is not implemented. Foundation/concealer do not receive precise-shade guarantees; unavailable dimensions must be handled explicitly by the future ranker.
+
+## Outstanding tutorial matching work
+
+Tutorial Suitability Matching is not implemented. Phase 5.2 creator-submitted matching uses explicitly authorized schema 2.0 profiles and submitted tutorial style tags; YouTube API candidates remain isolated. A later design must use only compliant, independently sourced suitability evidence with documented authorization and review, and must not infer facial features from video metadata or use YouTube API data to classify tutorial content. Any YouTube policy implications require review before connecting API candidates to matching.
 
 ## Future production gates
 
