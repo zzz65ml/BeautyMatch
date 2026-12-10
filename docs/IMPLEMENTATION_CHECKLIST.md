@@ -39,13 +39,18 @@ Phase 1 verification: `python -m pytest` — 1 passed; `npm run build` — passe
 
 Formal member authentication, real creator data, and production deployment are outside this local prototype phase.
 
-## Phase 4 — Authorized catalog and API
+## Phase 4 — Data management
 
-- [ ] Implement creator/tutorial/product/style schemas and admin CRUD.
-- [ ] Add source, authorization, verification, and demo-data labels.
-- [ ] Add creator/tutorial/product matching and explicit-currency budget filters.
-- [ ] Add YouTube Data API adapter using environment credentials and quota-aware errors.
-- [ ] Validate external shopping URLs and ensure no payment/order handling exists.
+- [x] 4.1 Configure PostgreSQL through environment-based `DATABASE_URL`, SQLAlchemy, Alembic migrations, and local integration tests; keep SQLite tests and existing records separate.
+- [x] 4.2 Add creator/tutorial/product, authorization-scope, provenance, style, and reference-price schemas.
+- [x] 4.3 Add validation-first local catalog import and grant revocation; keep admin operations out of public routes.
+- [x] 4.4 Expose only published creator/tutorial records with current required grants; add paginated filters and stable ordering.
+- [x] 4.5 Add optional YouTube adapter with mocked response tests, quota errors, per-process daily call limit, bounded short-lived cache, and metadata expiry cleanup.
+- [x] 4.6 Add sourced product prices, product alternatives, validated HTTPS outbound links, and explicit currency/maximum-price filtering.
+- [x] 4.7 Add responsive bilingual catalog browsing with price provenance and budget controls.
+- [x] 4.8–4.9 Run final backend/PostgreSQL/frontend/Playwright regression, actual consented MediaPipe inference, two bounded live YouTube searches, and database integrity review; record current results.
+- [x] Confirm PostgreSQL directory counts and keep real catalog data separate from synthetic matching candidates.
+- [x] Review release diff and sensitive-file exclusions; create local English-language commits without merging or pushing.
 
 ## Phase 5 — Member experience
 

@@ -10,7 +10,8 @@ This is the active phase tracker. The original product and architecture decision
 | 2. Facial feature analysis | Implemented as a local proof of concept; real-person validation completed in Phase 2.2 | Historical baseline in [`PHASE_2_TEST_REPORT.md`](PHASE_2_TEST_REPORT.md) |
 | 2.1 Facial analysis refinement and validation | Complete | Schema v2, feature dictionary, bilingual report, regression tests, and documented limitations |
 | 2.2 Final validation and Phase 3 readiness | Validation complete; two-photo results are limited observations | Actual-person backend integration, real-photo Playwright flow, environment checks, and test evidence in [`PHASE_2_2_TEST_REPORT.md`](PHASE_2_2_TEST_REPORT.md) and [`FACIAL_FEATURE_STABILITY_REPORT.md`](FACIAL_FEATURE_STABILITY_REPORT.md) |
-| 3. Facial feature matching prototype | Implemented and validated locally on `feature/phase-3-matching-engine`; synthetic candidates only; not merged | Matching tests, synthetic ablation, actual-photo regression, Playwright, and frontend checks in [`PHASE_3_TEST_REPORT.md`](PHASE_3_TEST_REPORT.md) |
+| 3. Facial feature matching prototype | Complete and released as `v0.3.0` on `main`; synthetic candidates only | Matching tests, synthetic ablation, actual-photo regression, Playwright, and frontend checks in [`PHASE_3_TEST_REPORT.md`](PHASE_3_TEST_REPORT.md) |
+| 4. Data management | Final acceptance complete on `feature/phase-4-data-management`; local commits recorded, merge/tag/push pending explicit approval | PostgreSQL head `20261210_0003`, 95 backend passes, 4 Playwright passes, consented real-face flow, live YouTube metadata check, frontend checks, and clean Alembic schema check; see [`PHASE_4_TEST_REPORT.md`](PHASE_4_TEST_REPORT.md) |
 
 Phase 2.2 is complete. Phase 3 is a separate local prototype; it does not include formal member accounts, real creator profiles, or production deployment.
 
@@ -32,7 +33,7 @@ Phase 2.2 is complete. Phase 3 is a separate local prototype; it does not includ
 - Eye/jaw/face-shape rules and image quality thresholds are explainable heuristics, not clinically or statistically validated classifiers.
 - MediaPipe does not return per-landmark visibility in this flow. Occlusion cannot be reliably detected; the report warns about this limitation rather than claiming reliable occlusion rejection.
 - Hair segmentation is optional. If the pinned model is installed, an estimated mask-based color is returned; otherwise hair color remains Unknown until manual correction.
-- Persistence is SQLite by default and belongs to a signed anonymous browser session, not a member account. APIs enforce this session boundary; formal account authentication and account-level permissions remain future product requirements and are not part of the Phase 3 prototype.
+- Analysis persistence belongs to a signed anonymous browser session, not a member account. Phase 4 uses local PostgreSQL with Alembic; isolated tests retain SQLite. APIs enforce this session boundary; formal account authentication and account-level permissions remain future product requirements and are not part of the Phase 3 prototype.
 - Schema v2 is the matching prototype's profile contract, has no identity embedding or attractiveness score, and does not itself imply real creator data or production matching.
 
 ## Phase 2.2 validation outcome
@@ -49,7 +50,19 @@ Phase 2.2 is complete. Phase 3 is a separate local prototype; it does not includ
 3. Missing, unreliable, and out-of-range values are excluded rather than imputed. All weights, tolerances, compatibility rules, and quality thresholds are versioned experimental parameters.
 4. The evaluation is a deterministic synthetic feature-ablation check. It measures implementation sensitivity only and is not a recommendation-accuracy evaluation.
 5. Real-photo regression and browser tests passed locally using previously authorized photos. The two-photo sample remains a smoke test, not a population or statistical study.
-6. This branch is intentionally kept unmerged, untagged, and unpushed. Phase 4 has not started.
+6. Phase 3 was merged to `main` and released as `v0.3.0` after explicit user approval. Phase 4 is isolated on its own development branch.
+
+## Phase 4 implementation
+
+Phase 4.1–4.9 implementation and final local acceptance are complete on `feature/phase-4-data-management`. The user has completed manual website acceptance. The branch remains separate from `main`; merging and pushing still require explicit release approval.
+
+1. PostgreSQL uses `DATABASE_URL`, SQLAlchemy, and Alembic; the local database remains separate from the existing SQLite file and isolated SQLite tests.
+2. The catalog schema stores creator grants and scopes, creator/tutorial/product provenance, tutorial style tags, outbound links, reference-price observations, tutorial-product evidence, and sourced alternatives.
+3. The local importer validates input before commit, supports dry run, grant revocation, and explicit YouTube metadata expiry. There is no public import or admin endpoint.
+4. Public creator/tutorial queries require published status and currently valid relevant grants. Product budget filtering requires both a maximum and currency and compares the deterministic latest price observation in that currency.
+5. YouTube access is optional. Two bounded searches using the configured local key returned three actual metadata records in the final response; no key was printed and no results were imported. Quota and network error handling are covered by mock tests. YouTube API metadata has a 30-day expiry rule; the local cleanup command must be scheduled/run by the operator.
+6. `/catalog` presents bilingual creator/tutorial/product listings, cited reference prices, alternatives, and currency-specific budget input.
+7. The PostgreSQL directory currently has zero creator, tutorial, and product records. Phase 3 matching still consumes only 20 explicitly synthetic creator profiles and 100 synthetic tutorials in memory. Real creator/tutorial recommendations are not implemented and real directory data is not connected to matching.
 
 ## Future production gates
 
