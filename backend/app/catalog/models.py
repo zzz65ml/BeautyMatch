@@ -34,6 +34,7 @@ class Creator(Base):
     public_url: Mapped[str | None] = mapped_column(String(2048))
     status: Mapped[str] = mapped_column(String(16), nullable=False, index=True)
     data_source: Mapped[str] = mapped_column(String(32), nullable=False)
+    feature_profile_json: Mapped[dict[str, object] | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 

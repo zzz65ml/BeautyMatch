@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Literal, Sequence
 
 from app.recommendations.config import MatchingConfig, load_matching_config
 from app.recommendations.profile_adapter import AdaptedProfile
@@ -94,16 +94,34 @@ def rank_recommendations(
     candidates: Sequence[RecommendationCandidate],
     selected_style: str,
     config: MatchingConfig | None = None,
+    candidate_mode: Literal["synthetic", "creator_submitted"] = "synthetic",
 ) -> RecommendationBatch:
     config = config or load_matching_config()
     if selected_style not in config.styles.supported:
         raise ValueError(f"Unsupported makeup style: {selected_style}.")
+    if candidate_mode not in {"synthetic", "creator_submitted"}:
+        raise ValueError(f"Unsupported candidate mode: {candidate_mode}.")
 
     ranked: list[Recommendation] = []
     excluded: list[CandidateExclusion] = []
     for candidate in candidates:
-        if not candidate.is_synthetic or candidate.data_source != "synthetic":
-            raise ValueError("This prototype accepts only explicitly synthetic candidates.")
+        if candidate_mode == "synthetic":
+            valid_source = candidate.is_synthetic and candidate.data_source == "synthetic"
+        elif candidate_mode == "creator_submitted":
+            valid_source = (
+                not candidate.is_synthetic
+                and candidate.data_source == "creator_submitted"
+            )
+        else:
+            raise ValueError(f"Unsupported candidate mode: {candidate_mode}.")
+        if not valid_source:
+            if candidate_mode == "synthetic":
+                raise ValueError(
+                    "This prototype accepts only explicitly synthetic candidates."
+                )
+            raise ValueError(
+                "Creator-submitted mode accepts only creator-submitted candidates."
+            )
         style_score = makeup_style_similarity(
             selected_style,
             candidate.makeup_style_tags,

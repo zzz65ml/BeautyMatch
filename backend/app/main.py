@@ -29,6 +29,7 @@ from app.analysis.schemas import (
     UserCorrections,
 )
 from app.analysis.service import FacialAnalysisService, LandmarkDetector
+from app.catalog.candidate_adapter import creator_submitted_tutorial_candidates
 from app.catalog.schemas import (
     CreatorCatalogResponse,
     MakeupStyleKey,
@@ -398,18 +399,29 @@ def create_app(
                     status_code=422,
                     detail="Stored facial profile cannot be used for matching.",
                 ) from exc
-
-        dataset = get_default_synthetic_dataset()
+            if match_request.candidate_mode == "creator_submitted":
+                try:
+                    candidates = creator_submitted_tutorial_candidates(session)
+                except ProfileAdapterError as exc:
+                    raise HTTPException(
+                        status_code=500,
+                        detail="A stored creator profile failed schema validation.",
+                    ) from exc
+            else:
+                dataset = get_default_synthetic_dataset()
+                candidates = recommendation_candidates(dataset)
         batch = rank_recommendations(
             adapted_profile,
-            recommendation_candidates(dataset),
+            candidates,
             match_request.selected_style,
+            candidate_mode=match_request.candidate_mode,
         )
         response.headers["Cache-Control"] = "no-store"
         return RecommendationMatchResponse(
             analysis_id=match_request.analysis_id,
             profile_schema_version=adapted_profile.schema_version,
             selected_style=batch.selected_style,
+            candidate_mode=match_request.candidate_mode,
             config_version=batch.config_version,
             eligible_candidate_count=batch.eligible_candidate_count,
             excluded_candidates=batch.excluded_candidates,

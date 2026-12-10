@@ -8,11 +8,17 @@ from uuid import UUID
 
 from pydantic import AnyUrl, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.analysis.schemas import FacialFeatureProfile
 from app.catalog.urls import validate_public_https_url
 
 
 MakeupStyleKey = Literal["natural", "neutral", "party", "cute"]
-CreatorScope = Literal["directory_listing", "tutorial_listing", "product_mentions"]
+CreatorScope = Literal[
+    "directory_listing",
+    "tutorial_listing",
+    "product_mentions",
+    "feature_profile",
+]
 CatalogStatus = Literal["draft", "published", "hidden"]
 CatalogDataSource = Literal["creator_submitted", "editorial", "youtube_data_api"]
 ProductCategory = Literal["lipstick", "blush", "eyeshadow", "foundation", "other"]
@@ -152,6 +158,21 @@ class CreatorImport(CatalogModel):
     status: CatalogStatus = "draft"
     data_source: Literal["creator_submitted", "editorial"]
     authorization: AuthorizationGrant
+    feature_profile: FacialFeatureProfile | None = None
+
+    @model_validator(mode="after")
+    def validate_feature_profile_authorization(self) -> CreatorImport:
+        if self.feature_profile is None:
+            return self
+        if self.data_source != "creator_submitted":
+            raise ValueError("Facial feature profiles must be creator-submitted.")
+        if self.feature_profile.schema_version != "2.0":
+            raise ValueError("Creator facial profiles must use schema version 2.0.")
+        if "feature_profile" not in self.authorization.scopes:
+            raise ValueError(
+                "Creator facial profiles require feature_profile authorization."
+            )
+        return self
 
     @field_validator("public_url")
     @classmethod

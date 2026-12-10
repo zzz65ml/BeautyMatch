@@ -55,7 +55,7 @@ Formal member authentication, real creator data, and production deployment are o
 ## Phase 5 — Real tutorial matching and personalized cosmetic recommendations
 
 - [x] 5.1 Add bounded YouTube style discovery, a PostgreSQL candidate review queue, duplicate/malformed-result handling, Pacific-time quota limits, and 30-day metadata expiry.
-- [ ] 5.2 Add real creator/tutorial matching only after resolving the YouTube API policy boundary; API discovery records currently remain isolated and unranked.
+- [x] 5.2 Add an explicit creator-submitted matching mode using schema 2.0 profiles, creator-submitted tutorial style tags, and one current authorization grant covering directory, tutorial, and feature-profile scopes; keep YouTube API candidates isolated.
 - [ ] 5.3 Extend cosmetic product attributes with sourced shade, finish, texture, and compatibility data.
 - [ ] 5.4 Implement the versioned experimental personalized product recommendation engine.
 - [ ] 5.5 Require provenance and authorization for creator-used product evidence.
@@ -64,6 +64,8 @@ Formal member authentication, real creator data, and production deployment are o
 - [ ] 5.8 Run complete regression, algorithm evaluation, PostgreSQL, real-face, and Playwright validation; publish reports and Phase 6 readiness.
 
 Phase 5.1 validation: 22 catalog/unit tests and 3 PostgreSQL integration tests passed; Alembic reported no pending schema changes. Three actual bounded YouTube searches returned six unique pending candidates in the local database. No candidate has a tutorial suitability annotation, creator authorization, or product association.
+
+Phase 5.2 validation: the backend suite passed with 103 passed and 1 skipped; 7 focused PostgreSQL/catalog integration tests passed. Alembic upgraded the local PostgreSQL database to `20261212_0005` and `alembic check` reported no pending schema changes. Tests cover schema 2.0 validation, private JSON persistence, explicit data-source separation, same-grant scope requirements, authorization revocation, creator-submitted matching, and unchanged synthetic-default behavior. The skipped test remains documented by Pytest; no production creator profiles or tutorials were added.
 
 ## Phase 6 — Admin and data operations
 

@@ -86,3 +86,19 @@ Review the validation output before applying an import. Keep real creator
 feature profiles empty unless the required authorization is recorded. Do not
 invent product attributes, prices, shopping links, creator statements, or
 verified creator-used relationships to fill the catalog.
+
+Creator-submitted profiles may be imported only with `data_source` set to
+`creator_submitted`, a complete FacialFeatureProfile schema 2.0 object, and an
+authorization grant containing the `feature_profile` scope. A creator and
+tutorial are eligible for matching only when their records are published and
+creator-submitted, the tutorial has creator-submitted style tags, and one
+currently active, unexpired grant contains all of `directory_listing`,
+`tutorial_listing`, and `feature_profile`. Revoked or expired grants exclude
+the records from subsequent matches.
+
+The profile is stored in the private `creators.feature_profile_json` column and
+is not included in public creator/catalog responses. The matching API keeps
+`candidate_mode` defaulted to `synthetic`; creator-submitted matching must be
+explicitly requested. YouTube discovery candidates remain in their separate
+review table and are never queried, joined, or scored by either matching mode.
+Do not use the test fixtures or synthetic dataset as real creator data.

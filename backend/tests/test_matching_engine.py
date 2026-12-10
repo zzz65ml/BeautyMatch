@@ -85,6 +85,42 @@ def test_overall_score_uses_required_seventy_thirty_formula() -> None:
     assert recommendation.config_version == "matching-experimental-v1"
 
 
+def test_creator_submitted_mode_accepts_only_explicitly_sourced_candidates() -> None:
+    user = make_profile()
+    candidate_profile = make_profile()
+    fill_comparable_features(user)
+    fill_comparable_features(candidate_profile)
+    creator_candidate = RecommendationCandidate(
+        creator_id="creator-submitted-1",
+        tutorial_id="creator-tutorial-1",
+        creator_display_name="Authorized Creator",
+        tutorial_title="Creator-submitted tutorial",
+        makeup_style_tags=("natural",),
+        profile=candidate_profile,
+        data_source="creator_submitted",
+        is_synthetic=False,
+    )
+
+    result = rank_recommendations(
+        user,
+        [creator_candidate],
+        "natural",
+        candidate_mode="creator_submitted",
+    )
+
+    assert len(result.recommendations) == 1
+    assert result.recommendations[0].overall_matching_score == 1
+    assert result.recommendations[0].data_source == "creator_submitted"
+    assert not result.recommendations[0].is_synthetic
+    with pytest.raises(ValueError, match="only creator-submitted candidates"):
+        rank_recommendations(
+            user,
+            [candidate("synthetic", candidate_profile)],
+            "natural",
+            candidate_mode="creator_submitted",
+        )
+
+
 def test_multiple_style_tags_choose_best_explicit_compatibility() -> None:
     user = make_profile()
     profile = make_profile()

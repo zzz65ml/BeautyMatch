@@ -75,6 +75,11 @@ def import_catalog_payload(session: Session, payload: CatalogImportPayload) -> d
             public_url=str(creator_data.public_url) if creator_data.public_url else None,
             status=creator_data.status,
             data_source=creator_data.data_source,
+            feature_profile_json=(
+                creator_data.feature_profile.model_dump(mode="json")
+                if creator_data.feature_profile is not None
+                else None
+            ),
             created_at=now,
             updated_at=now,
         )

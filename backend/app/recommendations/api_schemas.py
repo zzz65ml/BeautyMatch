@@ -15,6 +15,7 @@ class APIModel(BaseModel):
 class RecommendationMatchRequest(APIModel):
     analysis_id: UUID
     selected_style: MakeupStyle
+    candidate_mode: Literal["synthetic", "creator_submitted"] = "synthetic"
 
 
 class MakeupStylesResponse(APIModel):
@@ -96,8 +97,8 @@ class RecommendationResponse(APIModel):
     excluded_features: list[ExcludedFeatureResponse]
     explanation: list[RecommendationReasonResponse]
     reliability_warnings: list[str]
-    data_source: Literal["synthetic"]
-    is_synthetic: Literal[True]
+    data_source: Literal["synthetic", "creator_submitted"]
+    is_synthetic: bool
     config_version: str
 
 
@@ -105,6 +106,7 @@ class RecommendationMatchResponse(APIModel):
     analysis_id: UUID
     profile_schema_version: Literal["2.0"]
     selected_style: MakeupStyle
+    candidate_mode: Literal["synthetic", "creator_submitted"]
     config_version: str
     eligible_candidate_count: int
     excluded_candidates: list[CandidateExclusionResponse]
