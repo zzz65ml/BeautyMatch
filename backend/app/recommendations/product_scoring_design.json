@@ -1,0 +1,15 @@
+{
+  "config_version": "product-design-experimental-v1",
+  "implemented": false,
+  "experimental_parameters": true,
+  "weights": {
+    "color_compatibility": 0.4,
+    "style_compatibility": 0.3,
+    "product_feature_compatibility": 0.2,
+    "tutorial_relevance": 0.1
+  },
+  "priority_categories": ["lipstick", "lip_tint", "lip_gloss", "blush", "eyeshadow"],
+  "additional_categories": ["lip_liner", "eyeliner"],
+  "missing_data": "Unknown is not zero or perfect compatibility. A future ranker must report dimension coverage and test eligibility before release.",
+  "limitations": "Style tags are not skin-tone evidence. Foundation and concealer have no exact shade matching guarantee."
+}
